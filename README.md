@@ -19,6 +19,8 @@
 
 Projet de fin d'année (PFA), ENSIAS, 2026.
 
+> 🚧 **Migration en cours** vers Spring Boot (architecture hexagonale, `backend/`) et React + TypeScript (`web/`). L'application JEE d'origine est conservée dans `legacy/`. Feuille de route : [MIGRATION_PLAN.md](MIGRATION_PLAN.md).
+
 ## Fonctionnalités
 
 **Entraînement**
@@ -62,7 +64,7 @@ flowchart LR
 
 | Partie | Technologies |
 |---|---|
-| Backend (`backend/`) | Java 21, Jakarta EE 10 (JAX-RS/Jersey, CDI/Weld, JSF 4, Bean Validation), Tomcat 10, Firebase Admin (Firestore), JJWT, Apache PDFBox, Prometheus simpleclient, JUnit 5, Maven |
+| Backend legacy (`legacy/`) | Java 21, Jakarta EE 10 (JAX-RS/Jersey, CDI/Weld, JSF 4, Bean Validation), Tomcat 10, Firebase Admin (Firestore), JJWT, Apache PDFBox, Prometheus simpleclient, JUnit 5, Maven |
 | IA | Claude (API Anthropic) ou Ollama (`mistral:7b`), derrière une interface `AIProvider` commune |
 | Mobile (`android/`) | Kotlin, Jetpack Compose, MVVM, Hilt, Retrofit + OkHttp, Navigation Compose, DataStore, graphiques Vico, `SpeechRecognizer` |
 | Infra | Docker (build multi-stage), Docker Compose : application, Ollama, Prometheus, Grafana |
@@ -73,7 +75,7 @@ flowchart LR
 
 ```bash
 git clone https://github.com/MaestroAiman/interview-ai.git
-cd interview-ai/backend
+cd interview-ai/legacy
 cp .env.example .env    # renseigner ANTHROPIC_API_KEY et JWT_SECRET (openssl rand -base64 64)
 # placer la clé de service Firebase dans src/main/resources/firebase-service-account.json
 docker compose up --build
@@ -85,7 +87,7 @@ docker compose up --build
 | Prometheus | http://localhost:9090 |
 | Grafana | http://localhost:3000 |
 
-Pour n'utiliser que l'IA locale, passer `AI_PROVIDER` à `ollama` dans `docker-compose.yml`. Le modèle `mistral:7b` (~4 Go) est téléchargé au premier lancement. Guide détaillé : [backend/README-DOCKER.md](backend/README-DOCKER.md).
+Pour n'utiliser que l'IA locale, passer `AI_PROVIDER` à `ollama` dans `docker-compose.yml`. Le modèle `mistral:7b` (~4 Go) est téléchargé au premier lancement. Guide détaillé : [legacy/README-DOCKER.md](legacy/README-DOCKER.md).
 
 **Application Android** : ouvrir `android/` dans Android Studio, ajouter le fichier `app/google-services.json` de votre projet Firebase, puis lancer sur un émulateur. L'API est attendue sur `http://10.0.2.2:8080/interview-ai/api/` (l'adresse de l'hôte vue depuis l'émulateur).
 
@@ -93,7 +95,7 @@ Pour n'utiliser que l'IA locale, passer `AI_PROVIDER` à `ollama` dans `docker-c
 
 ```
 interview-ai/
-├── backend/
+├── legacy/          # application JEE d'origine (référence de migration)
 │   ├── src/main/java/com/pfa/interviewai/
 │   │   ├── rest/        # contrôleurs JAX-RS + DTO
 │   │   ├── service/     # logique métier, fournisseurs d'IA
