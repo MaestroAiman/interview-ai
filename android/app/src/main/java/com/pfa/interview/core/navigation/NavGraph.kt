@@ -41,8 +41,8 @@ private data class BottomNavItem(
 
 private val bottomNavItems = listOf(
     BottomNavItem(Routes.Home.route, Icons.Default.Home, "Home"),
-    BottomNavItem(Routes.Setup.route, Icons.Default.PlayArrow, "Practice"),
     BottomNavItem(Routes.Progress.route, Icons.Default.BarChart, "Progress"),
+    BottomNavItem(Routes.History.route, Icons.Default.History, "History"),
     BottomNavItem(Routes.Profile.route, Icons.Default.Person, "Profile"),
 )
 

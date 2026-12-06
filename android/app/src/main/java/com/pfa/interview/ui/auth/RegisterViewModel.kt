@@ -18,7 +18,6 @@ data class RegisterUiState(
     val name: String = "",
     val email: String = "",
     val password: String = "",
-    val confirmPassword: String = "",
     val termsAccepted: Boolean = false,
     val passwordStrength: PasswordStrength = PasswordStrength.NONE,
     val isLoading: Boolean = false,
@@ -44,9 +43,6 @@ class RegisterViewModel @Inject constructor(
         }
     }
 
-    fun onConfirmPasswordChange(confirm: String) =
-        _uiState.update { it.copy(confirmPassword = confirm, error = null) }
-
     fun onTermsToggle(accepted: Boolean) = _uiState.update { it.copy(termsAccepted = accepted) }
 
     fun register() {
@@ -55,7 +51,6 @@ class RegisterViewModel @Inject constructor(
             state.name.isBlank() -> { _uiState.update { it.copy(error = "Name is required") }; return }
             state.email.isBlank() -> { _uiState.update { it.copy(error = "Email is required") }; return }
             state.password.length < 6 -> { _uiState.update { it.copy(error = "Password must be at least 6 characters") }; return }
-            state.password != state.confirmPassword -> { _uiState.update { it.copy(error = "Passwords do not match") }; return }
             !state.termsAccepted -> { _uiState.update { it.copy(error = "Please accept the terms") }; return }
         }
         viewModelScope.launch {
@@ -67,8 +62,6 @@ class RegisterViewModel @Inject constructor(
             }
         }
     }
-
-    fun clearError() = _uiState.update { it.copy(error = null) }
 
     private fun evaluateStrength(password: String): PasswordStrength {
         if (password.length < 4) return PasswordStrength.WEAK

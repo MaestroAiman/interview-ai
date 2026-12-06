@@ -5,6 +5,7 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
+import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
@@ -17,9 +18,14 @@ public class JwtUtil {
     @Inject
     private AppConfig appConfig;
 
+    private SecretKey signingKey;
+
+    @PostConstruct
+    void init() {
+        signingKey = Keys.hmacShaKeyFor(Decoders.BASE64.decode(appConfig.getJwtSecret()));
+    }
+
     public String generateToken(String email, String userId, String role) {
-        SecretKey key = Keys.hmacShaKeyFor(
-            Decoders.BASE64.decode(appConfig.getJwtSecret()));
         return Jwts.builder()
                 .subject(email)
                 .claim("userId", userId)
@@ -27,7 +33,7 @@ public class JwtUtil {
                 .issuedAt(new Date())
                 .expiration(new Date(
                     System.currentTimeMillis() + appConfig.getJwtExpirationMs()))
-                .signWith(key)
+                .signWith(signingKey)
                 .compact();
     }
 
@@ -48,10 +54,13 @@ public class JwtUtil {
         catch (Exception e) { return false; }
     }
 
+    /** Parses and verifies the token once; callers in hot paths should reuse the result. */
+    public Claims parseClaims(String token) {
+        return getClaims(token);
+    }
+
     private Claims getClaims(String token) {
-        SecretKey key = Keys.hmacShaKeyFor(
-            Decoders.BASE64.decode(appConfig.getJwtSecret()));
-        return Jwts.parser().verifyWith(key).build()
+        return Jwts.parser().verifyWith(signingKey).build()
                 .parseSignedClaims(token).getPayload();
     }
 }

@@ -12,11 +12,17 @@ import jakarta.inject.Named;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 @Named
 @ViewScoped
 public class AdminBean implements Serializable {
+
+    private static final Logger log = Logger.getLogger(AdminBean.class.getName());
 
     @Inject private SessionService sessionService;
     @Inject private UserService userService;
@@ -29,6 +35,7 @@ public class AdminBean implements Serializable {
     private long inProgressCount;
     private long abandonedCount;
     private double platformAvgScore;
+    private Map<String, Long> sessionCountByUser = Map.of();
 
     private String currentUserId;
     private String errorMessage;
@@ -57,15 +64,29 @@ public class AdminBean implements Serializable {
         try {
             allSessions = sessionService.findAll();
             allUsers    = userService.findAll();
-            completedCount  = count(SessionStatus.COMPLETED);
-            inProgressCount = count(SessionStatus.IN_PROGRESS);
-            abandonedCount  = count(SessionStatus.ABANDONED);
-            platformAvgScore = allSessions.stream()
-                    .filter(s -> s.getStatus() == SessionStatus.COMPLETED)
-                    .mapToDouble(InterviewSession::getOverallScore)
-                    .average().orElse(0.0);
+
+            long completed = 0, inProgress = 0, abandoned = 0;
+            double scoreSum = 0;
+            long scoredCount = 0;
+            Map<String, Long> countByUser = new HashMap<>();
+            for (InterviewSession s : allSessions) {
+                switch (s.getStatus()) {
+                    case COMPLETED   -> { completed++; scoreSum += s.getOverallScore(); scoredCount++; }
+                    case IN_PROGRESS -> inProgress++;
+                    case ABANDONED   -> abandoned++;
+                    default -> { }
+                }
+                countByUser.merge(s.getUserId(), 1L, Long::sum);
+            }
+            completedCount    = completed;
+            inProgressCount   = inProgress;
+            abandonedCount    = abandoned;
+            platformAvgScore  = scoredCount > 0 ? scoreSum / scoredCount : 0.0;
+            sessionCountByUser = countByUser;
+
             applySorting();
         } catch (Exception e) {
+            log.log(Level.WARNING, "Failed to load admin dashboard data", e);
         }
     }
 
@@ -106,38 +127,6 @@ public class AdminBean implements Serializable {
         if (!sortAscending) cmp = cmp.reversed();
         allSessions = new ArrayList<>(allSessions);
         allSessions.sort(cmp);
-    }
-
-    // ── Role management ───────────────────────────────────────────────────────
-
-    public void promoteUser(String userId) {
-        try {
-            userService.setRole(userId, "ADMIN");
-            errorMessage   = null;
-            successMessage = null;
-            init();
-        } catch (Exception e) {
-            errorMessage = "Failed to promote user: " + e.getMessage();
-        }
-    }
-
-    public void demoteUser(String userId) {
-        if (userId.equals(currentUserId)) {
-            errorMessage = "You cannot demote yourself.";
-            return;
-        }
-        try {
-            userService.setRole(userId, "USER");
-            errorMessage   = null;
-            successMessage = null;
-            init();
-        } catch (Exception e) {
-            errorMessage = "Failed to demote user: " + e.getMessage();
-        }
-    }
-
-    public boolean canDemote(User u) {
-        return "ADMIN".equals(u.getRole()) && !u.getId().equals(currentUserId);
     }
 
     // ── User CRUD ─────────────────────────────────────────────────────────────
@@ -248,18 +237,12 @@ public class AdminBean implements Serializable {
     // ── Helpers ───────────────────────────────────────────────────────────────
 
     public long sessionCountFor(String userId) {
-        return allSessions.stream()
-                .filter(s -> userId.equals(s.getUserId()))
-                .count();
+        return sessionCountByUser.getOrDefault(userId, 0L);
     }
 
     private boolean isAdmin() {
         return authBean.getCurrentUser() != null
                 && "ADMIN".equals(authBean.getCurrentUser().getRole());
-    }
-
-    private long count(SessionStatus status) {
-        return allSessions.stream().filter(s -> status == s.getStatus()).count();
     }
 
     // ── Getters / Setters ─────────────────────────────────────────────────────

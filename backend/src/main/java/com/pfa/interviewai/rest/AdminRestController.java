@@ -26,12 +26,15 @@ import jakarta.ws.rs.core.Response;
 
 import java.util.List;
 import java.util.Map;
+import java.util.logging.Logger;
 
 @Path("/admin")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
 @RequestScoped
 public class AdminRestController {
+
+    private static final Logger log = Logger.getLogger(AdminRestController.class.getName());
 
     @Inject private UserService userService;
     @Inject private SessionService sessionService;
@@ -46,20 +49,21 @@ public class AdminRestController {
             List<com.pfa.interviewai.model.User> users = userService.findAll();
             List<InterviewSession> allSessions = sessionService.findAll();
 
-            long completedCount = allSessions.stream()
-                .filter(s -> s.getStatus() == SessionStatus.COMPLETED)
-                .count();
-            long inProgressCount = allSessions.stream()
-                .filter(s -> s.getStatus() == SessionStatus.IN_PROGRESS)
-                .count();
-            float platformAvgScore = (float) allSessions.stream()
-                .filter(s -> s.getStatus() == SessionStatus.COMPLETED && s.getOverallScore() > 0)
-                .mapToDouble(InterviewSession::getOverallScore)
-                .average()
-                .orElse(0.0);
-
-            List<AdminDashboardDto.SessionRowDto> rows = allSessions.stream()
-                .map(s -> new AdminDashboardDto.SessionRowDto(
+            long completedCount = 0, inProgressCount = 0;
+            double scoreSum = 0;
+            long scoredCount = 0;
+            List<AdminDashboardDto.SessionRowDto> rows = new java.util.ArrayList<>(allSessions.size());
+            for (InterviewSession s : allSessions) {
+                if (s.getStatus() == SessionStatus.COMPLETED) {
+                    completedCount++;
+                    if (s.getOverallScore() > 0) {
+                        scoreSum += s.getOverallScore();
+                        scoredCount++;
+                    }
+                } else if (s.getStatus() == SessionStatus.IN_PROGRESS) {
+                    inProgressCount++;
+                }
+                rows.add(new AdminDashboardDto.SessionRowDto(
                     s.getId(),
                     s.getUserId(),
                     s.getPosition(),
@@ -68,15 +72,15 @@ public class AdminRestController {
                     s.getOverallScore(),
                     s.getStatus()     != null ? s.getStatus().name()     : null,
                     s.getStartedAt()
-                ))
-                .toList();
+                ));
+            }
+            float platformAvgScore = scoredCount > 0 ? (float) (scoreSum / scoredCount) : 0f;
 
             AdminDashboardDto dto = new AdminDashboardDto(
                 users.size(), completedCount, inProgressCount, platformAvgScore, rows);
             return Response.ok(dto).build();
         } catch (Exception e) {
-            return Response.serverError()
-                .entity(Map.of("error", e.getMessage())).build();
+            return RestErrors.internalError(log, "Failed to load admin dashboard", e);
         }
     }
 
@@ -92,8 +96,7 @@ public class AdminRestController {
                     .toList();
             return Response.ok(dtos).build();
         } catch (Exception e) {
-            return Response.serverError()
-                    .entity(Map.of("error", e.getMessage())).build();
+            return RestErrors.internalError(log, "Failed to list users", e);
         }
     }
 
@@ -107,8 +110,7 @@ public class AdminRestController {
             userService.setRole(userId, "ADMIN");
             return Response.ok().build();
         } catch (Exception e) {
-            return Response.serverError()
-                    .entity(Map.of("error", e.getMessage())).build();
+            return RestErrors.internalError(log, "Failed to promote user " + userId, e);
         }
     }
 
@@ -125,8 +127,7 @@ public class AdminRestController {
             userService.setRole(userId, "USER");
             return Response.ok().build();
         } catch (Exception e) {
-            return Response.serverError()
-                    .entity(Map.of("error", e.getMessage())).build();
+            return RestErrors.internalError(log, "Failed to demote user " + userId, e);
         }
     }
 
@@ -148,8 +149,7 @@ public class AdminRestController {
             return Response.status(409)
                     .entity(Map.of("error", e.getMessage())).build();
         } catch (Exception e) {
-            return Response.serverError()
-                    .entity(Map.of("error", e.getMessage())).build();
+            return RestErrors.internalError(log, "Failed to create user", e);
         }
     }
 
@@ -165,8 +165,7 @@ public class AdminRestController {
                     req.getTargetPosition(), req.getRole());
             return Response.ok().build();
         } catch (Exception e) {
-            return Response.serverError()
-                    .entity(Map.of("error", e.getMessage())).build();
+            return RestErrors.internalError(log, "Failed to update user " + userId, e);
         }
     }
 
@@ -183,8 +182,7 @@ public class AdminRestController {
             userService.deleteUser(userId);
             return Response.noContent().build();
         } catch (Exception e) {
-            return Response.serverError()
-                    .entity(Map.of("error", e.getMessage())).build();
+            return RestErrors.internalError(log, "Failed to delete user " + userId, e);
         }
     }
 
@@ -198,8 +196,7 @@ public class AdminRestController {
             sessionService.deleteSessionById(sessionId);
             return Response.noContent().build();
         } catch (Exception e) {
-            return Response.serverError()
-                    .entity(Map.of("error", e.getMessage())).build();
+            return RestErrors.internalError(log, "Failed to delete session " + sessionId, e);
         }
     }
 

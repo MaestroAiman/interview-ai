@@ -29,6 +29,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
 
 @ApplicationScoped
 public class SessionService {
@@ -37,6 +38,7 @@ public class SessionService {
     @Inject private FeedbackRepository feedbackRepository;
     @Inject private AnswerRepository answerRepository;
     @Inject private AIProviderFactory aiProviderFactory;
+    @Inject private AiTaskExecutor aiTaskExecutor;
 
     public String startSession(InterviewType type, String position,
                                 Difficulty difficulty, int questionCount,
@@ -78,10 +80,27 @@ public class SessionService {
                 .orElseThrow(() -> new IllegalArgumentException("Session not found: " + sessionId));
     }
 
-    public Question getFirstQuestion(String sessionId)
+    /**
+     * Loads questions and feedbacks once and derives the first question, the
+     * first unanswered question and the answered count from them in a single
+     * pair of round trips.
+     */
+    public SessionProgress loadSessionProgress(String sessionId)
             throws ExecutionException, InterruptedException {
         List<Question> questions = sessionRepository.findAllQuestions(sessionId);
-        return questions.isEmpty() ? null : questions.get(0);
+        List<Feedback> feedbacks = feedbackRepository.findBySessionId(sessionId);
+        java.util.Set<String> answeredIds = feedbacks.stream()
+                .map(Feedback::getQuestionId)
+                .collect(java.util.stream.Collectors.toSet());
+        Question first = questions.isEmpty() ? null : questions.get(0);
+        Question firstUnanswered = questions.stream()
+                .filter(q -> !answeredIds.contains(q.getId()))
+                .findFirst()
+                .orElse(null);
+        return new SessionProgress(first, firstUnanswered, feedbacks.size());
+    }
+
+    public record SessionProgress(Question firstQuestion, Question firstUnansweredQuestion, int answeredCount) {
     }
 
     public AnswerResponse submitAnswer(SubmitAnswerRequest req)
@@ -145,24 +164,6 @@ public class SessionService {
     public List<InterviewSession> findByUserId(String userId)
             throws ExecutionException, InterruptedException {
         return sessionRepository.findByUserId(userId);
-    }
-
-    public Question getFirstUnansweredQuestion(String sessionId)
-            throws ExecutionException, InterruptedException {
-        List<Question> questions = sessionRepository.findAllQuestions(sessionId);
-        List<Feedback> feedbacks = feedbackRepository.findBySessionId(sessionId);
-        java.util.Set<String> answeredIds = feedbacks.stream()
-                .map(Feedback::getQuestionId)
-                .collect(java.util.stream.Collectors.toSet());
-        return questions.stream()
-                .filter(q -> !answeredIds.contains(q.getId()))
-                .findFirst()
-                .orElse(null);
-    }
-
-    public int getAnsweredCount(String sessionId)
-            throws ExecutionException, InterruptedException {
-        return feedbackRepository.findBySessionId(sessionId).size();
     }
 
     public List<InterviewSession> findAll() throws ExecutionException, InterruptedException {
@@ -265,15 +266,18 @@ public class SessionService {
                 .toList();
 
         // Step 3: Run feedback generation and next-question generation in parallel
+        ExecutorService executor = aiTaskExecutor.get();
         CompletableFuture<Feedback> feedbackFuture = CompletableFuture.supplyAsync(() ->
             aiProviderFactory.getProvider().generateDetailedFeedback(
-                currentQ.getContent(), answerText, currentQ.getCategory(), analysis, sessionId, questionId));
+                currentQ.getContent(), answerText, currentQ.getCategory(), analysis, sessionId, questionId),
+            executor);
 
         CompletableFuture<Question> nextQuestionFuture = isLastQuestion
             ? CompletableFuture.completedFuture(null)
             : CompletableFuture.supplyAsync(() ->
                 aiProviderFactory.getProvider().generateAdaptiveQuestion(
-                    session.getType().name(), session.getPosition(), adaptiveDifficulty, askedContents));
+                    session.getType().name(), session.getPosition(), adaptiveDifficulty, askedContents),
+                executor);
 
         Feedback feedback = feedbackFuture.get();
         feedbackRepository.save(feedback);

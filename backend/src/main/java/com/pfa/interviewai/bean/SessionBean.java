@@ -24,7 +24,6 @@ public class SessionBean implements Serializable {
     private InterviewSession session;
     private Question currentQuestion;
     private int currentQuestionIndex = 1;
-    private boolean sessionComplete = false;
 
     public void init() {
         Map<String, String> params = FacesContext.getCurrentInstance()
@@ -32,16 +31,12 @@ public class SessionBean implements Serializable {
         sessionId = params.get("sessionId");
         try {
             session = sessionService.findById(sessionId);
-            if (session.getStatus() == SessionStatus.IN_PROGRESS) {
-                Question unanswered = sessionService.getFirstUnansweredQuestion(sessionId);
-                if (unanswered != null) {
-                    currentQuestion = unanswered;
-                    currentQuestionIndex = sessionService.getAnsweredCount(sessionId) + 1;
-                } else {
-                    currentQuestion = sessionService.getFirstQuestion(sessionId);
-                }
+            SessionService.SessionProgress progress = sessionService.loadSessionProgress(sessionId);
+            if (session.getStatus() == SessionStatus.IN_PROGRESS && progress.firstUnansweredQuestion() != null) {
+                currentQuestion = progress.firstUnansweredQuestion();
+                currentQuestionIndex = progress.answeredCount() + 1;
             } else {
-                currentQuestion = sessionService.getFirstQuestion(sessionId);
+                currentQuestion = progress.firstQuestion();
             }
         } catch (Exception e) {
             FacesContext.getCurrentInstance().addMessage(null,
@@ -54,5 +49,4 @@ public class SessionBean implements Serializable {
     public InterviewSession getSession()    { return session; }
     public Question getCurrentQuestion()    { return currentQuestion; }
     public int getCurrentQuestionIndex()    { return currentQuestionIndex; }
-    public boolean isSessionComplete()      { return sessionComplete; }
 }

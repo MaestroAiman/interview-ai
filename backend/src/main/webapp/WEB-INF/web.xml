@@ -19,9 +19,12 @@
   </servlet-mapping>
 
   <!-- JSF Configuration -->
+  <!-- Production: disables verbose/debug error output. For local debugging,
+       override at the JVM level with -Djakarta.faces.PROJECT_STAGE=Development
+       rather than committing Development here. -->
   <context-param>
     <param-name>jakarta.faces.PROJECT_STAGE</param-name>
-    <param-value>Development</param-value>
+    <param-value>Production</param-value>
   </context-param>
   <context-param>
     <param-name>jakarta.faces.FACELETS_SKIP_COMMENTS</param-name>
@@ -37,7 +40,7 @@
     <listener-class>org.jboss.weld.environment.servlet.Listener</listener-class>
   </listener>
 
-  <!-- Auth Filter (protects all pages except login/register/landing) -->
+  <!-- Auth Filter (protects all pages except login/register) -->
   <filter>
     <filter-name>AuthFilter</filter-name>
     <filter-class>com.pfa.interviewai.security.AuthFilter</filter-class>
@@ -49,7 +52,7 @@
 
   <!-- Welcome page -->
   <welcome-file-list>
-    <welcome-file>landing.xhtml</welcome-file>
+    <welcome-file>login.xhtml</welcome-file>
   </welcome-file-list>
 
   <!-- Error pages -->

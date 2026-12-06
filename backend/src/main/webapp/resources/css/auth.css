@@ -1,59 +1,263 @@
-/* Auth pages — login, register, landing, error */
+/* Auth pages — login, register, error */
 
 .auth-page {
+  position: relative;
   background: var(--deep-navy);
   min-height: 100vh;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   padding: 2rem;
+  overflow: hidden;
+}
+
+.auth-page::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 50%;
+  transform: translateX(-50%);
+  width: 960px;
+  height: 480px;
+  max-width: 200vw;
+  border-radius: 0 0 50% 50%;
+  background: rgba(59,130,246,.40);
+  filter: blur(80px);
+  pointer-events: none;
+}
+
+.auth-page::after {
+  content: "";
+  position: absolute;
+  bottom: 0; left: 50%;
+  transform: translateX(-50%);
+  width: 720px;
+  height: 720px;
+  max-width: 200vw;
+  border-radius: 9999px 9999px 0 0;
+  background: rgba(37,99,235,.30);
+  filter: blur(60px);
+  pointer-events: none;
 }
 
 .auth-container {
+  position: relative;
+  z-index: 2;
   width: 100%;
-  max-width: 440px;
+  max-width: 420px;
 }
 
-.auth-card {
-  padding: 1.5rem 2.5rem 2.5rem 2.5rem;
+/* ── Glass card with animated beam border ── */
+.auth-card-glass {
+  position: relative;
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 25px 50px -12px rgba(0,0,0,.7);
+  overflow: hidden;
+  padding: 2rem 1.75rem 1.75rem;
+}
+
+.auth-card-glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: .03;
+  background-image:
+    linear-gradient(135deg, #fff .5px, transparent .5px),
+    linear-gradient(45deg, #fff .5px, transparent .5px);
+  background-size: 30px 30px;
+}
+
+.beam {
+  position: absolute;
+  pointer-events: none;
+  filter: blur(1px);
+}
+
+.beam-t, .beam-b {
+  height: 2px;
+  width: 50%;
+  background: linear-gradient(90deg, transparent, var(--blue-light), transparent);
+}
+
+.beam-l, .beam-r {
+  width: 2px;
+  height: 50%;
+  background: linear-gradient(180deg, transparent, var(--blue-light), transparent);
+}
+
+.beam-t { top: 0; left: -50%; animation: iaBeamT 2.5s ease-in-out infinite; }
+.beam-r { right: 0; top: -50%; animation: iaBeamR 2.5s ease-in-out .6s infinite; }
+.beam-b { bottom: 0; right: -50%; animation: iaBeamB 2.5s ease-in-out 1.2s infinite; }
+.beam-l { left: 0; bottom: -50%; animation: iaBeamL 2.5s ease-in-out 1.8s infinite; }
+
+@keyframes iaBeamT { 0%{left:-50%;opacity:.3} 50%{opacity:.9} 100%{left:100%;opacity:.3} }
+@keyframes iaBeamR { 0%{top:-50%;opacity:.3} 50%{opacity:.9} 100%{top:100%;opacity:.3} }
+@keyframes iaBeamB { 0%{right:-50%;opacity:.3} 50%{opacity:.9} 100%{right:100%;opacity:.3} }
+@keyframes iaBeamL { 0%{bottom:-50%;opacity:.3} 50%{opacity:.9} 100%{bottom:100%;opacity:.3} }
+
+@media (prefers-reduced-motion: reduce) {
+  .beam { animation: none; opacity: .5; }
 }
 
 .auth-logo {
+  position: relative;
   display: flex;
   justify-content: center;
-  margin-bottom: 2.5rem;
+  margin-bottom: 1.5rem;
+  text-align: center;
 }
 
 .auth-logo-img {
-  max-height: 80px;
+  max-height: 44px;
   width: auto;
   object-fit: contain;
+  margin: 0 auto;
+}
+
+.auth-logo-img-mark {
+  max-height: 56px;
+  width: auto;
+  object-fit: contain;
+  margin: 0 auto;
+}
+
+.auth-card-content {
+  position: relative;
 }
 
 .auth-title {
   font-family: var(--font-display);
-  font-size: 1.75rem;
-  font-weight: 800;
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   color: var(--text-primary);
+  text-align: center;
   margin-bottom: 0.375rem;
 }
 
 .auth-subtitle {
-  font-size: 0.9rem;
-  color: var(--text-secondary);
-  margin-bottom: 1.75rem;
-  line-height: 1.6;
+  font-size: 0.85rem;
+  color: rgba(241,245,249,.62);
+  text-align: center;
+  margin-bottom: 1.5rem;
+  line-height: 1.5;
 }
 
 .auth-footer {
   text-align: center;
-  font-size: 0.875rem;
-  color: var(--text-secondary);
+  font-size: 0.8rem;
+  color: rgba(241,245,249,.62);
 }
 
 .auth-footer a {
-  color: var(--electric-blue) !important;
+  color: var(--text-primary) !important;
+  font-weight: 500;
   text-decoration: none !important;
 }
 
 .auth-footer a:hover { text-decoration: underline !important; }
+
+/* ── Icon-prefixed fields ── */
+.field-icon-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.field-icon-wrap .form-control-custom {
+  background: rgba(255,255,255,.05);
+  border: 1px solid transparent;
+  padding-left: 2.5rem;
+  color: var(--text-primary);
+}
+
+.field-icon-wrap.has-value .form-control-custom {
+  background: rgba(255,255,255,.1);
+  border-color: rgba(255,255,255,.2);
+}
+
+.field-icon-wrap .form-control-custom::placeholder { color: rgba(255,255,255,.4); }
+
+.field-icon {
+  position: absolute;
+  left: 0.8rem;
+  font-size: 0.95rem;
+  color: rgba(255,255,255,.4);
+  pointer-events: none;
+}
+
+.field-icon-toggle {
+  position: absolute;
+  right: 0.8rem;
+  font-size: 0.95rem;
+  color: rgba(255,255,255,.4);
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+  line-height: 1;
+}
+
+.field-row-end {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.5rem;
+}
+
+.field-row-end a {
+  font-size: 0.78rem;
+  color: rgba(241,245,249,.62) !important;
+  text-decoration: none !important;
+}
+
+.field-row-end a:hover { text-decoration: underline !important; }
+
+/* ── Light submit button (auth pages) ── */
+.btn-light-custom {
+  width: 100%;
+  background: var(--text-primary);
+  color: var(--deep-navy) !important;
+  border: none;
+  border-radius: var(--radius-md);
+  padding: 0.7rem 1.25rem;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  transition: opacity .15s, transform .15s;
+}
+
+.btn-light-custom:hover { opacity: .92; transform: translateY(-1px); }
+
+.auth-page-footer {
+  position: relative;
+  z-index: 2;
+  margin-top: 1.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(241,245,249,.45);
+}
+
+/* visually-hidden but still a real, bound, submittable field */
+.field-mirror-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0,0,0,0);
+  white-space: nowrap;
+  border: 0;
+}

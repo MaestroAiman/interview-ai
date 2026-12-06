@@ -8,3 +8,5 @@ scrape_configs:
       - targets: ['app:8080']
     metrics_path: '/interview-ai/api/metrics'
     scrape_timeout: 10s
+    # Doit correspondre à METRICS_TOKEN (backend/.env) — voir backend/monitoring/metrics_token.txt
+    bearer_token_file: /etc/prometheus/metrics_token

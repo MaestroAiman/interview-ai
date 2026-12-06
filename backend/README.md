@@ -39,4 +39,4 @@ Click the green Run button → Tomcat starts → open http://localhost:8080/inte
 ```
 mvn clean package cargo:run
 ```
-Then visit: http://localhost:8080/interview-ai/landing.xhtml
+Then visit: http://localhost:8080/interview-ai/login.xhtml

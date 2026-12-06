@@ -5,10 +5,7 @@
 
     <header class="topbar">
         <div class="topbar-title">
-            <ui:insert name="topbarTitle">
-<!--                <h:graphicImage library="images" name="App_Logo_V0.png"-->
-<!--                                alt="InterviewAI" styleClass="topbar-logo-img"/>-->
-            </ui:insert>
+            <ui:insert name="topbarTitle"/>
         </div>
         <div class="topbar-user">
             <c:if test="#{authBean.currentUser != null}">

@@ -1,11 +1,11 @@
 package com.pfa.interview.ui.session
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Send
@@ -13,7 +13,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -32,7 +34,6 @@ fun SessionScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val listState = rememberLazyListState()
 
     LaunchedEffect(sessionId) {
         viewModel.loadForResume(sessionId)
@@ -44,10 +45,16 @@ fun SessionScreen(
         }
     }
 
-    LaunchedEffect(uiState.messages.size) {
-        if (uiState.messages.isNotEmpty()) {
-            listState.animateScrollToItem(uiState.messages.size - 1)
-        }
+    // Mode-focus: only the previously answered question (faded recap) and the
+    // current question are shown — no scrolling chat log. uiState.messages/
+    // currentFeedback are unchanged by this screen; only what's read from them
+    // here differs.
+    val previousQuestionText = remember(uiState.messages) {
+        uiState.messages.dropLast(1).lastOrNull { it.isAI }?.text
+    }
+    val previousScore = uiState.currentFeedback?.let { fb ->
+        if (fb.globalScore > 0f) fb.globalScore / 10f
+        else (fb.relevanceScore + fb.clarityScore + fb.sentimentScore) / 3f
     }
 
     Box(
@@ -126,21 +133,66 @@ fun SessionScreen(
                 }
             }
 
-            LazyColumn(
-                state = listState,
+            Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(vertical = 8.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                items(uiState.messages) { message ->
-                    ChatBubble(
-                        message = message.text,
-                        isAI = message.isAI,
-                        timestamp = message.timestamp,
-                        isTyping = message.isTyping
-                    )
+                if (previousQuestionText != null) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().alpha(0.55f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            "QUESTION ${uiState.currentQuestionIndex} · ANSWERED" +
+                                (previousScore?.let { " · " + String.format("%.1f", it * 10f) } ?: ""),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = TextSecondary
+                        )
+                        Text(
+                            previousQuestionText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary,
+                            maxLines = 2
+                        )
+                    }
+                    HorizontalDivider(color = NavyBorder)
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .background(Color.Transparent, RoundedCornerShape(50))
+                            .border(1.dp, NavyBorder, RoundedCornerShape(50)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("AI", style = MaterialTheme.typography.labelSmall, color = BlueLight)
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "QUESTION ${uiState.currentQuestionIndex + 1}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = BlueLight
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            uiState.currentQuestion?.content ?: "",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = TextPrimary,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+
+                if (uiState.isAITyping) {
+                    ChatBubble(message = "", isAI = true, timestamp = "", isTyping = true)
+                }
+
+                if (uiState.currentAnswer.isNotBlank()) {
+                    ChatBubble(message = uiState.currentAnswer, isAI = false, timestamp = "")
                 }
             }
 
@@ -153,12 +205,12 @@ fun SessionScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        "L'IA met du temps à répondre…",
+                        "The AI is taking a while to respond…",
                         color = Amber,
                         style = MaterialTheme.typography.bodySmall
                     )
                     TextButton(onClick = viewModel::retryAnswer) {
-                        Text("Réessayer", color = ElectricBlue, fontWeight = FontWeight.SemiBold)
+                        Text("Retry", color = ElectricBlue, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }

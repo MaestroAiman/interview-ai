@@ -11,11 +11,15 @@ import com.pfa.interviewai.model.enums.SessionStatus;
 import java.io.Serializable;
 import java.util.Collections;
 import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import java.util.stream.Collectors;
 
 @Named
 @ViewScoped
 public class ProgressBean implements Serializable {
+
+    private static final Logger log = Logger.getLogger(ProgressBean.class.getName());
 
     @Inject private SessionService sessionService;
     @Inject private AuthBean authBean;
@@ -31,10 +35,9 @@ public class ProgressBean implements Serializable {
                         .toList();
             }
         } catch (Exception e) {
+            log.log(Level.WARNING, "Failed to load progress sessions", e);
         }
     }
-
-    public List<InterviewSession> getSessions() { return sessions; }
 
     public String getScoresJson() {
         String values = sessions.stream()

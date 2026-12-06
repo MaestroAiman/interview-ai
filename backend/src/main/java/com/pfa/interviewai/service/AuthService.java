@@ -3,10 +3,10 @@ package com.pfa.interviewai.service;
 import com.pfa.interviewai.model.User;
 import com.pfa.interviewai.repository.UserRepository;
 import com.pfa.interviewai.security.JwtUtil;
+import com.pfa.interviewai.security.PasswordHasher;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
-import java.security.MessageDigest;
 import java.util.concurrent.ExecutionException;
 
 @ApplicationScoped
@@ -14,8 +14,6 @@ public class AuthService {
 
     @Inject private UserRepository userRepository;
     @Inject private JwtUtil jwtUtil;
-
-    private static final String HASH_ALGO = "SHA-256";
 
     public String register(String name, String email,
                             String password, String confirmPassword)
@@ -30,7 +28,7 @@ public class AuthService {
         User user = User.builder()
                 .name(name)
                 .email(email)
-                .passwordHash(hashPassword(password))
+                .passwordHash(PasswordHasher.hash(password))
                 .role("USER")
                 .createdAt(java.time.Instant.now().toString())
                 .build();
@@ -44,22 +42,14 @@ public class AuthService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new IllegalArgumentException("Invalid credentials"));
 
-        if (!hashPassword(password).equals(user.getPasswordHash()))
+        if (!PasswordHasher.matches(password, user.getPasswordHash()))
             throw new IllegalArgumentException("Invalid credentials");
 
-        return jwtUtil.generateToken(user.getEmail(), user.getId(), user.getRole());
-    }
-
-    private String hashPassword(String password) {
-        try {
-            MessageDigest md = MessageDigest.getInstance(HASH_ALGO);
-            byte[] hash = md.digest(password.getBytes());
-            StringBuilder sb = new StringBuilder();
-            for (byte b : hash)
-                sb.append(String.format("%02x", b));
-            return sb.toString();
-        } catch (Exception e) {
-            throw new RuntimeException("Password hashing failed", e);
+        if (PasswordHasher.isLegacySha256(user.getPasswordHash())) {
+            user.setPasswordHash(PasswordHasher.hash(password));
+            userRepository.update(user);
         }
+
+        return jwtUtil.generateToken(user.getEmail(), user.getId(), user.getRole());
     }
 }

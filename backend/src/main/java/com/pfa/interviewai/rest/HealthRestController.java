@@ -2,11 +2,13 @@ package com.pfa.interviewai.rest;
 
 import com.pfa.interviewai.config.AppConfig;
 import com.pfa.interviewai.rest.dto.HealthStatusDto;
+import com.pfa.interviewai.security.JwtUtil;
 import com.pfa.interviewai.service.AIProviderFactory;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.HeaderParam;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.Context;
@@ -20,11 +22,17 @@ public class HealthRestController {
 
     @Inject private AIProviderFactory aiProviderFactory;
     @Inject private AppConfig appConfig;
+    @Inject private JwtUtil jwtUtil;
     @Context private HttpServletRequest request;
 
     @GET
     @Path("/ai")
-    public Response checkAi() {
+    public Response checkAi(@HeaderParam("Authorization") String authHeader) {
+        String token = (authHeader != null && authHeader.startsWith("Bearer "))
+            ? authHeader.substring(7) : null;
+        if (token == null || !jwtUtil.isTokenValid(token))
+            return Response.status(Response.Status.UNAUTHORIZED).build();
+
         String headerProvider = request.getHeader("X-AI-Provider");
         String providerName = (headerProvider != null && !headerProvider.isBlank())
             ? headerProvider.toLowerCase().trim()

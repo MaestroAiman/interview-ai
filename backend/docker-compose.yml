@@ -67,6 +67,8 @@ services:
       ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:?Definir ANTHROPIC_API_KEY dans backend/.env}"
       # Secret JWT — obligatoire, lu depuis backend/.env
       JWT_SECRET: "${JWT_SECRET:?Definir JWT_SECRET dans backend/.env}"
+      # Jeton statique pour protéger /api/metrics (doit matcher monitoring/metrics_token.txt)
+      METRICS_TOKEN: "${METRICS_TOKEN:?Definir METRICS_TOKEN dans backend/.env}"
     volumes:
       # Bind-mount des credentials Firebase directement dans le classpath de l'app.
       # Le WAR a été pré-exploré dans le Dockerfile → ce chemin existe.
@@ -87,6 +89,7 @@ services:
       - "9090:9090"
     volumes:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/metrics_token.txt:/etc/prometheus/metrics_token:ro
       - prometheus_data:/prometheus
     command:
       - '--config.file=/etc/prometheus/prometheus.yml'

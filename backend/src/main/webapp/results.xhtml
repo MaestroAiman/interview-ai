@@ -13,61 +13,61 @@
         </f:metadata>
 
         <div class="page-header">
-            <h2 class="page-title">Session Results</h2>
+            <div>
+                <h2 class="page-title">Session Results</h2>
+                <h:panelGroup rendered="#{resultsBean.session != null}">
+                    <p class="page-subtitle">#{resultsBean.session.position} · #{resultsBean.session.type.label} · #{resultsBean.session.difficulty.label}</p>
+                </h:panelGroup>
+            </div>
             <h:link outcome="/setup" styleClass="btn-primary-custom">
-                <i class="bi bi-plus-circle"/> New Session
+                New Session <i class="bi bi-arrow-right"/>
             </h:link>
         </div>
 
         <h:panelGroup rendered="#{resultsBean.session != null}">
-            <div class="row g-4 mb-4">
-                <div class="col-md-3">
-                    <div class="card-dark stat-card text-center">
-                        <div class="stat-icon">⭐</div>
-                        <div class="stat-value font-mono" style="font-size:2rem">
-                            #{resultsBean.overallScoreFormatted}
+            <div class="card-dark mb-4">
+                <div class="row g-0">
+                    <div class="col-md-5 d-flex align-items-center gap-4 p-4" style="border-right:1px solid var(--navy-border)">
+                        <div class="score-ring-wrap">
+                            <svg viewBox="0 0 120 120" width="112" height="112">
+                                <circle cx="60" cy="60" r="52" class="score-ring-lg-track"/>
+                                <circle cx="60" cy="60" r="52" class="score-ring-lg-fill"
+                                        style="stroke-dasharray:#{resultsBean.session.overallScore * 32.67} 326.7"/>
+                            </svg>
+                            <span class="score-ring-value font-mono">#{resultsBean.overallScoreFormatted}</span>
                         </div>
-                        <div class="stat-label">Overall Score / 10</div>
+                        <div>
+                            <div class="stat-cell-label"><i class="bi bi-star"/> Overall Score</div>
+                            <div class="stat-cell-sub mt-2">Out of 10, across all questions</div>
+                        </div>
                     </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="card-dark stat-card text-center">
-                        <div class="stat-icon">🎯</div>
-                        <div class="stat-value font-mono">
-                            #{resultsBean.session.formattedRelevanceAvg}
+                    <div class="col-md-7 p-4">
+                        <div class="stat-cell-label mb-3">Criteria</div>
+                        <div class="d-flex flex-column gap-2">
+                            <div class="criteria-bar-row">
+                                <span class="criteria-name">Relevance</span>
+                                <span class="criteria-bar"><span class="criteria-bar-fill" style="width:#{resultsBean.session.relevanceAvg * 10}%"></span></span>
+                                <span class="criteria-value">#{resultsBean.session.formattedRelevanceAvg}</span>
+                            </div>
+                            <div class="criteria-bar-row">
+                                <span class="criteria-name">Clarity</span>
+                                <span class="criteria-bar"><span class="criteria-bar-fill" style="width:#{resultsBean.session.clarityAvg * 10}%"></span></span>
+                                <span class="criteria-value">#{resultsBean.session.formattedClarityAvg}</span>
+                            </div>
+                            <div class="criteria-bar-row">
+                                <span class="criteria-name">Sentiment</span>
+                                <span class="criteria-bar"><span class="criteria-bar-fill" style="width:#{resultsBean.session.sentimentAvg * 10}%"></span></span>
+                                <span class="criteria-value">#{resultsBean.session.formattedSentimentAvg}</span>
+                            </div>
                         </div>
-                        <div class="stat-label">Relevance Avg</div>
-                    </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="card-dark stat-card text-center">
-                        <div class="stat-icon">💬</div>
-                        <div class="stat-value font-mono">
-                            #{resultsBean.session.formattedClarityAvg}
-                        </div>
-                        <div class="stat-label">Clarity Avg</div>
-                    </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="card-dark stat-card text-center">
-                        <div class="stat-icon">😊</div>
-                        <div class="stat-value font-mono">
-                            #{resultsBean.session.formattedSentimentAvg}
-                        </div>
-                        <div class="stat-label">Sentiment Avg</div>
                     </div>
                 </div>
             </div>
 
-            <div class="card-dark p-4 mb-4">
-                <canvas id="radarChart" height="200"
-                    data-relevance="#{resultsBean.session.relevanceAvg}"
-                    data-clarity="#{resultsBean.session.clarityAvg}"
-                    data-sentiment="#{resultsBean.session.sentimentAvg}"/>
-            </div>
-
-            <div class="card-dark p-4">
-                <h4 class="mb-3">Per-Question Feedback</h4>
+            <div class="card-dark">
+                <div class="section-header p-3 px-4" style="border-bottom:1px solid var(--navy-border)">
+                    <h4 class="m-0">Answer Breakdown</h4>
+                </div>
                 <c:choose>
                     <c:when test="#{empty resultsBean.feedbacks}">
                         <div class="empty-state">
@@ -75,56 +75,49 @@
                         </div>
                     </c:when>
                     <c:otherwise>
-                        <div class="accordion" id="feedbackAccordion">
-                            <ui:repeat value="#{resultsBean.feedbacks}" var="fb" varStatus="status">
-                                <div class="accordion-item card-dark mb-2">
-                                    <div class="accordion-header p-3 d-flex justify-content-between align-items-center"
-                                         style="cursor:pointer"
-                                         onclick="this.nextElementSibling.classList.toggle('d-none')">
-                                        <span class="text-secondary">Question #{status.index + 1}</span>
-                                        <span class="score-badge">#{fb.formattedOverallScore}/10</span>
+                        <ui:repeat value="#{resultsBean.feedbacks}" var="fb" varStatus="status">
+                            <div class="answer-row" onclick="this.nextElementSibling.classList.toggle('d-none')">
+                                <span class="answer-row-index">#{status.index + 1 lt 10 ? '0' : ''}#{status.index + 1}</span>
+                                <span>Question #{status.index + 1}</span>
+                                <span class="mini-bar"><span class="mini-bar-fill" style="width:#{fb.overallScore * 10}%"></span></span>
+                                <span class="answer-row-score">#{fb.formattedOverallScore}</span>
+                                <i class="bi bi-chevron-right answer-row-chevron"/>
+                            </div>
+                            <div class="answer-row-detail d-none">
+                                <p class="text-secondary small mb-1">Your answer:</p>
+                                <p class="mb-3">#{fb.answerText}</p>
+                                <div class="row g-2 mb-3">
+                                    <div class="col-4">
+                                        <div class="small text-secondary">Relevance</div>
+                                        <div class="font-mono">#{fb.formattedRelevanceScore}/10</div>
                                     </div>
-                                    <div class="accordion-body d-none p-3" style="color:var(--text-primary)">
-                                        <p class="text-secondary small">Your answer:</p>
-                                        <p class="mb-3">#{fb.answerText}</p>
-                                        <div class="row g-2 mb-3">
-                                            <div class="col-4">
-                                                <div class="small text-secondary">Relevance</div>
-                                                <div class="font-mono">#{fb.formattedRelevanceScore}/10</div>
-                                            </div>
-                                            <div class="col-4">
-                                                <div class="small text-secondary">Clarity</div>
-                                                <div class="font-mono">#{fb.formattedClarityScore}/10</div>
-                                            </div>
-                                            <div class="col-4">
-                                                <div class="small text-secondary">Sentiment</div>
-                                                <div class="font-mono">#{fb.formattedSentimentScore}/10</div>
-                                            </div>
-                                        </div>
-                                        <div class="mb-2">
-                                            <span class="text-emerald small">✅ Strengths: </span>
-                                            <span class="small">#{fb.strengths}</span>
-                                        </div>
-                                        <div class="mb-2">
-                                            <span class="text-amber small">💡 Improvements: </span>
-                                            <span class="small">#{fb.improvements}</span>
-                                        </div>
-                                        <div>
-                                            <span class="text-secondary small">📝 Suggested: </span>
-                                            <span class="small">#{fb.suggestedAnswer}</span>
-                                        </div>
+                                    <div class="col-4">
+                                        <div class="small text-secondary">Clarity</div>
+                                        <div class="font-mono">#{fb.formattedClarityScore}/10</div>
+                                    </div>
+                                    <div class="col-4">
+                                        <div class="small text-secondary">Sentiment</div>
+                                        <div class="font-mono">#{fb.formattedSentimentScore}/10</div>
                                     </div>
                                 </div>
-                            </ui:repeat>
-                        </div>
+                                <div class="mb-2">
+                                    <span class="text-electric-blue small">Strengths: </span>
+                                    <span class="small">#{fb.strengths}</span>
+                                </div>
+                                <div class="mb-2">
+                                    <span class="text-amber small">Improvements: </span>
+                                    <span class="small">#{fb.improvements}</span>
+                                </div>
+                                <div>
+                                    <span class="text-secondary small">Suggested answer: </span>
+                                    <span class="small">#{fb.suggestedAnswer}</span>
+                                </div>
+                            </div>
+                        </ui:repeat>
                     </c:otherwise>
                 </c:choose>
             </div>
         </h:panelGroup>
-    </ui:define>
-
-    <ui:define name="scripts">
-        <h:outputScript library="js" name="charts.js"/>
     </ui:define>
 
 </ui:composition>

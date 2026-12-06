@@ -151,7 +151,7 @@ private fun StatCard(modifier: Modifier, value: String, label: String) {
 }
 
 @Composable
-private fun ScoreTrendChart(data: List<Pair<String, Float>>, modifier: Modifier) {
+internal fun ScoreTrendChart(data: List<Pair<String, Float>>, modifier: Modifier) {
     var animStarted by remember { mutableStateOf(false) }
     val progress by animateFloatAsState(targetValue = if (animStarted) 1f else 0f,
         animationSpec = tween(1200), label = "trend")

@@ -167,7 +167,7 @@
                                         <td style="display:flex;gap:.35rem;flex-wrap:wrap;">
                                             <!-- Edit -->
                                             <h:commandButton
-                                                value="✏ Edit"
+                                                value="Edit"
                                                 action="#{adminBean.openEditUser(u)}"
                                                 rendered="#{u.id != adminBean.currentUserId}"
                                                 styleClass="btn-sm"
@@ -175,12 +175,13 @@
                                                 title="Edit user"/>
                                             <!-- Delete -->
                                             <h:commandButton
-                                                value="🗑 Delete"
+                                                value="Delete"
                                                 action="#{adminBean.deleteUser(u.id)}"
                                                 rendered="#{u.id != adminBean.currentUserId}"
                                                 styleClass="btn-danger-small"
                                                 title="Delete user"
-                                                onclick="return confirm('Permanently delete user #{u.name}? This will not delete their sessions.')"/>
+                                                data-user-name="#{u.name}"
+                                                onclick="return confirmDeleteUser(this)"/>
                                         </td>
                                     </tr>
                                 </ui:repeat>
@@ -191,6 +192,13 @@
             </div>
 
         </h:form>
+
+        <script>
+            function confirmDeleteUser(btn) {
+                var name = btn.getAttribute('data-user-name') || '';
+                return confirm('Permanently delete user ' + name + '? This will not delete their sessions.');
+            }
+        </script>
     </ui:define>
 
 </ui:composition>

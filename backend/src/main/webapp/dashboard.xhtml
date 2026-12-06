@@ -13,56 +13,93 @@
         </f:metadata>
 
         <div class="page-header">
-            <h2 class="page-title">
-                Good day, #{authBean.currentUser.name} 👋
-            </h2>
-            <p class="page-subtitle">Ready to practice today?</p>
+            <div>
+                <h2 class="page-title">Good day, #{authBean.currentUser.name}</h2>
+                <p class="page-subtitle">Ready to practice today?</p>
+            </div>
+            <h:link outcome="/setup" styleClass="btn-primary-custom">
+                New Interview <i class="bi bi-arrow-right"/>
+            </h:link>
+        </div>
+
+        <div class="card-dark stat-row mb-4">
+            <div class="stat-cell">
+                <div class="stat-cell-label"><i class="bi bi-collection"/> Sessions</div>
+                <div class="stat-cell-value font-mono">#{dashboardBean.stats.totalSessions}</div>
+                <div class="stat-cell-sub">All time</div>
+            </div>
+            <div class="stat-cell">
+                <div class="stat-cell-label"><i class="bi bi-star"/> Average Score</div>
+                <div class="stat-cell-value font-mono">#{dashboardBean.stats.averageScoreFormatted}<span class="unit"> / 10</span></div>
+                <div class="stat-cell-sub">Across all sessions</div>
+            </div>
+            <div class="stat-cell">
+                <div class="stat-cell-label"><i class="bi bi-trophy"/> Best Type</div>
+                <div class="stat-cell-value">#{dashboardBean.stats.bestType}</div>
+                <div class="stat-cell-sub">Strongest category</div>
+            </div>
+            <div class="stat-cell">
+                <div class="stat-cell-label"><i class="bi bi-fire"/> Day Streak</div>
+                <div class="stat-cell-value font-mono">#{dashboardBean.stats.streakDays}</div>
+                <div class="stat-cell-sub">Keep it going</div>
+            </div>
         </div>
 
         <div class="row g-3 mb-4">
-            <div class="col-md-3">
-                <div class="card-dark stat-card">
-                    <div class="stat-icon">📋</div>
-                    <div class="stat-value font-mono">#{dashboardBean.stats.totalSessions}</div>
-                    <div class="stat-label">Total Sessions</div>
+            <div class="col-lg-7">
+                <div class="card-dark p-4 h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h4 class="m-0">Progress</h4>
+                        <div class="pill-tabs" id="dashboardChartRange">
+                            <button type="button" class="pill-tab" data-range="5">Last 5</button>
+                            <button type="button" class="pill-tab" data-range="10">Last 10</button>
+                            <button type="button" class="pill-tab active" data-range="all">All</button>
+                        </div>
+                    </div>
+                    <c:choose>
+                        <c:when test="#{empty dashboardBean.recentSessions}">
+                            <p class="text-secondary small m-0">Complete a few sessions to see your score trend here.</p>
+                        </c:when>
+                        <c:otherwise>
+                            <div class="chart-container-fixed">
+                                <canvas id="dashboardProgressChart"
+                                        data-scores="#{dashboardBean.scoresJson}"
+                                        data-labels="#{dashboardBean.labelsJson}"></canvas>
+                            </div>
+                        </c:otherwise>
+                    </c:choose>
                 </div>
             </div>
-            <div class="col-md-3">
-                <div class="card-dark stat-card">
-                    <div class="stat-icon">⭐</div>
-                    <div class="stat-value font-mono">#{dashboardBean.stats.averageScoreFormatted}/10</div>
-                    <div class="stat-label">Average Score</div>
+            <div class="col-lg-5">
+                <div class="card-dark p-4 h-100">
+                    <h4 class="mb-3">Quick Start</h4>
+                    <h:link outcome="/setup" styleClass="quick-start-row active">
+                        <f:param name="type" value="TECHNICAL"/>
+                        <i class="bi bi-code-slash row-icon"/>
+                        <div class="quick-start-row-body">
+                            <div class="quick-start-row-title">Technical</div>
+                            <div class="quick-start-row-sub">Algorithms, architecture, tools</div>
+                        </div>
+                        <i class="bi bi-check2 row-check"/>
+                    </h:link>
+                    <h:link outcome="/setup" styleClass="quick-start-row">
+                        <f:param name="type" value="HR"/>
+                        <i class="bi bi-chat-square-text row-icon"/>
+                        <div class="quick-start-row-body">
+                            <div class="quick-start-row-title">HR</div>
+                            <div class="quick-start-row-sub">Motivation, behavior, soft skills</div>
+                        </div>
+                    </h:link>
+                    <h:link outcome="/setup" styleClass="quick-start-row">
+                        <f:param name="type" value="DOMAIN"/>
+                        <i class="bi bi-briefcase row-icon"/>
+                        <div class="quick-start-row-body">
+                            <div class="quick-start-row-title">Domain</div>
+                            <div class="quick-start-row-sub">Practical cases for the role</div>
+                        </div>
+                    </h:link>
                 </div>
             </div>
-            <div class="col-md-3">
-                <div class="card-dark stat-card">
-                    <div class="stat-icon">🏆</div>
-                    <div class="stat-value">#{dashboardBean.stats.bestType}</div>
-                    <div class="stat-label">Best Type</div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card-dark stat-card">
-                    <div class="stat-icon">🔥</div>
-                    <div class="stat-value font-mono">#{dashboardBean.stats.streakDays}</div>
-                    <div class="stat-label">Day Streak</div>
-                </div>
-            </div>
-        </div>
-
-        <div class="hero-card mb-4">
-            <div class="hero-card-content">
-                <h3>Start a New Interview</h3>
-                <p>Choose your type and let AI generate your questions</p>
-                <div class="type-badges">
-                    <span class="badge badge-technical">💻 Technical</span>
-                    <span class="badge badge-hr">🤝 HR</span>
-                    <span class="badge badge-domain">📊 Domain</span>
-                </div>
-            </div>
-            <h:link outcome="/setup" styleClass="btn-primary-custom">
-                Start Now <i class="bi bi-arrow-right"/>
-            </h:link>
         </div>
 
         <div class="card-dark p-4">
@@ -74,7 +111,7 @@
             <c:choose>
                 <c:when test="#{empty dashboardBean.recentSessions}">
                     <div class="empty-state">
-                        <div class="empty-icon">🎯</div>
+                        <i class="bi bi-bullseye" style="font-size:2.5rem;color:var(--text-muted)"></i>
                         <p>No sessions yet. Start your first interview!</p>
                         <h:link outcome="/setup" styleClass="btn-primary-custom">
                             Get Started
@@ -97,19 +134,18 @@
                                 <ui:repeat value="#{dashboardBean.recentSessions}" var="s">
                                     <tr>
                                         <td class="font-display">#{s.position}</td>
-                                        <td>
-                                            <span class="badge badge-#{s.type.name().toLowerCase()}">
-                                                #{s.type.icon} #{s.type.label}
-                                            </span>
-                                        </td>
+                                        <td class="text-secondary">#{s.type.label}</td>
                                         <td class="font-mono text-secondary">#{s.startedAt}</td>
                                         <td>
-                                            <span class="score-badge">#{s.overallScore}/10</span>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <span class="font-mono">#{s.overallScore}</span>
+                                                <span class="mini-bar"><span class="mini-bar-fill" style="width:#{s.overallScore * 10}%"></span></span>
+                                            </div>
                                         </td>
                                         <td>
                                             <h:link outcome="/results">
                                                 <f:param name="sessionId" value="#{s.id}"/>
-                                                <i class="bi bi-eye"/> Review
+                                                Review
                                             </h:link>
                                         </td>
                                     </tr>
@@ -120,6 +156,34 @@
                 </c:otherwise>
             </c:choose>
         </div>
+    </ui:define>
+
+    <ui:define name="scripts">
+        <h:outputScript library="js" name="charts.js"/>
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                var canvas = document.getElementById('dashboardProgressChart');
+                if (canvas &amp;&amp; window.initDashboardChart) {
+                    var scores = JSON.parse(canvas.dataset.scores || '[]');
+                    var labels = JSON.parse(canvas.dataset.labels || '[]');
+                    window.initDashboardChart('dashboardProgressChart', labels, scores);
+                }
+                var rangeGroup = document.getElementById('dashboardChartRange');
+                if (rangeGroup) {
+                    rangeGroup.querySelectorAll('.pill-tab').forEach(function (btn) {
+                        btn.addEventListener('click', function () {
+                            rangeGroup.querySelectorAll('.pill-tab').forEach(function (b) {
+                                b.classList.remove('active');
+                            });
+                            this.classList.add('active');
+                            if (window.filterDashboardChart) {
+                                window.filterDashboardChart(this.dataset.range);
+                            }
+                        });
+                    });
+                }
+            });
+        </script>
     </ui:define>
 
 </ui:composition>

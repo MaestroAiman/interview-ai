@@ -23,12 +23,15 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
 import java.util.Map;
+import java.util.logging.Logger;
 
 @Path("/sessions")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
 @RequestScoped
 public class InterviewRestController extends BaseRestController {
+
+    private static final Logger log = Logger.getLogger(InterviewRestController.class.getName());
 
     @Inject private SessionService sessionService;
     @Inject private JwtUtil jwtUtil;
@@ -69,9 +72,9 @@ public class InterviewRestController extends BaseRestController {
         } catch (RuntimeException e) {
             if (isAiError(e))
                 return Response.status(503).entity(Map.of("error", "AI service unavailable: " + e.getMessage())).build();
-            return Response.serverError().entity(Map.of("error", e.getMessage())).build();
+            return RestErrors.internalError(log, "Failed to start session", e);
         } catch (Exception e) {
-            return Response.serverError().entity(Map.of("error", e.getMessage())).build();
+            return RestErrors.internalError(log, "Failed to start session", e);
         }
     }
 
@@ -107,9 +110,9 @@ public class InterviewRestController extends BaseRestController {
         } catch (RuntimeException e) {
             if (isAiError(e))
                 return Response.status(503).entity(Map.of("error", "AI service unavailable: " + e.getMessage())).build();
-            return Response.serverError().entity(Map.of("error", e.getMessage())).build();
+            return RestErrors.internalError(log, "Failed to submit answer for session " + sessionId, e);
         } catch (Exception e) {
-            return Response.serverError().entity(Map.of("error", e.getMessage())).build();
+            return RestErrors.internalError(log, "Failed to submit answer for session " + sessionId, e);
         }
     }
 
@@ -133,7 +136,7 @@ public class InterviewRestController extends BaseRestController {
                 : e.getMessage().contains("Access denied") ? 403 : 400;
             return Response.status(status).entity(Map.of("error", e.getMessage())).build();
         } catch (Exception e) {
-            return Response.serverError().entity(Map.of("error", e.getMessage())).build();
+            return RestErrors.internalError(log, "Failed to load session " + sessionId, e);
         }
     }
 
@@ -159,9 +162,9 @@ public class InterviewRestController extends BaseRestController {
         } catch (RuntimeException e) {
             if (isAiError(e))
                 return Response.status(503).entity(Map.of("error", "AI service unavailable: " + e.getMessage())).build();
-            return Response.serverError().entity(Map.of("error", e.getMessage())).build();
+            return RestErrors.internalError(log, "Failed to end session " + sessionId, e);
         } catch (Exception e) {
-            return Response.serverError().entity(Map.of("error", e.getMessage())).build();
+            return RestErrors.internalError(log, "Failed to end session " + sessionId, e);
         }
     }
 

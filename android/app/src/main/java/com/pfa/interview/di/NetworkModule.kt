@@ -1,5 +1,6 @@
 package com.pfa.interview.di
 
+import com.pfa.interview.BuildConfig
 import com.pfa.interview.core.utils.AuthEventBus
 import com.pfa.interview.core.utils.Constants
 import com.pfa.interview.data.local.AiProviderPreference
@@ -15,7 +16,6 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
@@ -31,7 +31,7 @@ class AuthInterceptor @Inject constructor(
     private val tokenDataStore: TokenDataStore
 ) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
-        val token = runBlocking { tokenDataStore.getToken() }
+        val token = tokenDataStore.getCachedToken()
         val request = chain.request().newBuilder().apply {
             if (token != null) {
                 addHeader("Authorization", "Bearer $token")
@@ -45,7 +45,7 @@ class AiProviderInterceptor @Inject constructor(
     private val aiProviderPreference: AiProviderPreference
 ) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
-        val provider = runBlocking { aiProviderPreference.aiProvider.first() }
+        val provider = aiProviderPreference.getCachedProvider()
         val request = chain.request().newBuilder()
             .header("X-AI-Provider", provider)
             .build()
@@ -88,7 +88,9 @@ object NetworkModule {
     @Provides
     @Singleton
     fun provideLoggingInterceptor(): HttpLoggingInterceptor =
-        HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BODY }
+        HttpLoggingInterceptor().apply {
+            level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY else HttpLoggingInterceptor.Level.NONE
+        }
 
     @Provides
     @Singleton

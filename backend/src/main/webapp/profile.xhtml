@@ -15,39 +15,47 @@
             <h2 class="page-title">Your Profile</h2>
         </div>
 
-        <div class="card-dark p-4" style="max-width:600px">
-            <div class="user-avatar-large mb-4">
-                #{authBean.currentUser.name.substring(0,1).toUpperCase()}
+        <div class="profile-page">
+            <div class="card-dark profile-card">
+                <div class="profile-card-header">
+                    <div class="user-avatar-large">
+                        #{authBean.currentUser.name.substring(0,1).toUpperCase()}
+                    </div>
+                    <div>
+                        <div class="profile-name">#{authBean.currentUser.name}</div>
+                        <span class="profile-role-badge">#{authBean.currentUser.role}</span>
+                    </div>
+                </div>
+                <div class="profile-card-divider"></div>
+
+                <h:messages styleClass="alert-error" errorClass="alert-error" infoClass="alert-success"/>
+
+                <h:form>
+                    <div class="profile-field-grid">
+                        <div class="form-group mb-3">
+                            <label class="form-label-custom">Name</label>
+                            <input type="text" class="form-control-custom"
+                                   value="#{authBean.currentUser.name}" disabled="disabled"/>
+                        </div>
+                        <div class="form-group mb-3">
+                            <label class="form-label-custom">Email</label>
+                            <input type="text" class="form-control-custom"
+                                   value="#{authBean.currentUser.email}" disabled="disabled"/>
+                        </div>
+                    </div>
+                    <div class="form-group mb-3">
+                        <label class="form-label-custom">Target Position</label>
+                        <h:inputText value="#{profileBean.targetPosition}"
+                                     styleClass="form-control-custom"
+                                     placeholder="e.g. Senior Software Engineer"/>
+                    </div>
+                    <div class="profile-actions">
+                        <h:commandButton value="Save Changes"
+                                         action="#{profileBean.save}"
+                                         styleClass="btn-primary-custom"/>
+                    </div>
+                </h:form>
             </div>
-
-            <h:messages styleClass="alert-error" errorClass="alert-error" infoClass="alert-success"/>
-
-            <h:form>
-                <div class="form-group mb-3">
-                    <label class="form-label-custom">Name</label>
-                    <input type="text" class="form-control-custom"
-                           value="#{authBean.currentUser.name}" disabled="disabled"/>
-                </div>
-                <div class="form-group mb-3">
-                    <label class="form-label-custom">Email</label>
-                    <input type="text" class="form-control-custom"
-                           value="#{authBean.currentUser.email}" disabled="disabled"/>
-                </div>
-                <div class="form-group mb-3">
-                    <label class="form-label-custom">Role</label>
-                    <input type="text" class="form-control-custom"
-                           value="#{authBean.currentUser.role}" disabled="disabled"/>
-                </div>
-                <div class="form-group mb-3">
-                    <label class="form-label-custom">Target Position</label>
-                    <h:inputText value="#{profileBean.targetPosition}"
-                                 styleClass="form-control-custom"
-                                 placeholder="e.g. Senior Software Engineer"/>
-                </div>
-                <h:commandButton value="Save Changes"
-                                 action="#{profileBean.save}"
-                                 styleClass="btn-primary-custom"/>
-            </h:form>
         </div>
     </ui:define>
 

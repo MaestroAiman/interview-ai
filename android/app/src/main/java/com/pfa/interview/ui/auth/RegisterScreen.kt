@@ -1,6 +1,7 @@
 package com.pfa.interview.ui.auth
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -14,9 +15,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -26,6 +26,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.pfa.interview.R
+import com.pfa.interview.core.ui.components.GlassBeamCard
+import com.pfa.interview.core.ui.components.authTextFieldColors
 import com.pfa.interview.ui.theme.*
 
 @Composable
@@ -50,45 +53,64 @@ fun RegisterScreen(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
-            Spacer(modifier = Modifier.height(48.dp))
+            GlassBeamCard(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(28.dp, 32.dp, 28.dp, 28.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.logo_mark),
+                        contentDescription = "InterviewAI",
+                        modifier = Modifier
+                            .size(56.dp)
+                            .align(Alignment.CenterHorizontally)
+                    )
 
-            Text("Create Account", style = MaterialTheme.typography.headlineMedium, color = TextPrimary, fontWeight = FontWeight.Bold)
-            Text("Start your interview prep journey", style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            "Create your account",
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = TextPrimary,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            "Simulated interviews, detailed feedback on every answer",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = TextSecondary,
+                            textAlign = TextAlign.Center
+                        )
+                    }
 
-            Spacer(modifier = Modifier.height(32.dp))
-
-            Card(
-                modifier = Modifier.fillMaxWidth().shadow(16.dp, RoundedCornerShape(16.dp)),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = NavyCard.copy(alpha = 0.85f))
-            ) {
-                Column(modifier = Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     OutlinedTextField(
                         value = uiState.name,
                         onValueChange = viewModel::onNameChange,
                         label = { Text("Full Name", color = TextSecondary) },
-                        leadingIcon = { Icon(Icons.Default.Person, null, tint = ElectricBlue) },
+                        leadingIcon = { Icon(Icons.Default.Person, null, tint = TextSecondary) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        colors = textFieldColors()
+                        colors = authTextFieldColors()
                     )
 
                     OutlinedTextField(
                         value = uiState.email,
                         onValueChange = viewModel::onEmailChange,
                         label = { Text("Email", color = TextSecondary) },
-                        leadingIcon = { Icon(Icons.Default.Email, null, tint = ElectricBlue) },
+                        leadingIcon = { Icon(Icons.Default.Email, null, tint = TextSecondary) },
                         trailingIcon = {
                             if (uiState.email.contains("@") && uiState.email.contains(".")) {
-                                Icon(Icons.Default.CheckCircle, null, tint = Emerald)
+                                Icon(Icons.Default.CheckCircle, null, tint = BlueLight)
                             }
                         },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        colors = textFieldColors()
+                        colors = authTextFieldColors()
                     )
 
                     var passwordVisible by remember { mutableStateOf(false) }
@@ -96,7 +118,7 @@ fun RegisterScreen(
                         value = uiState.password,
                         onValueChange = viewModel::onPasswordChange,
                         label = { Text("Password", color = TextSecondary) },
-                        leadingIcon = { Icon(Icons.Default.Lock, null, tint = ElectricBlue) },
+                        leadingIcon = { Icon(Icons.Default.Lock, null, tint = TextSecondary) },
                         trailingIcon = {
                             IconButton(onClick = { passwordVisible = !passwordVisible }) {
                                 Icon(
@@ -109,33 +131,12 @@ fun RegisterScreen(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        colors = textFieldColors()
+                        colors = authTextFieldColors()
                     )
 
                     if (uiState.password.isNotEmpty()) {
                         PasswordStrengthBar(strength = uiState.passwordStrength)
                     }
-
-                    var confirmVisible by remember { mutableStateOf(false) }
-                    OutlinedTextField(
-                        value = uiState.confirmPassword,
-                        onValueChange = viewModel::onConfirmPasswordChange,
-                        label = { Text("Confirm Password", color = TextSecondary) },
-                        leadingIcon = { Icon(Icons.Default.Lock, null, tint = ElectricBlue) },
-                        trailingIcon = {
-                            IconButton(onClick = { confirmVisible = !confirmVisible }) {
-                                Icon(
-                                    if (confirmVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                    null, tint = TextSecondary
-                                )
-                            }
-                        },
-                        visualTransformation = if (confirmVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = textFieldColors()
-                    )
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(
@@ -144,8 +145,8 @@ fun RegisterScreen(
                             colors = CheckboxDefaults.colors(checkedColor = ElectricBlue)
                         )
                         Text("I agree to the ", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
-                        Text("Terms & Conditions", color = BlueLight, style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.clickable { })
+                        Text("Terms & Conditions", color = TextPrimary, style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Medium)
                     }
 
                     AnimatedVisibility(visible = uiState.error != null) {
@@ -156,33 +157,34 @@ fun RegisterScreen(
                     }
 
                     val isFormValid = uiState.name.isNotBlank() && uiState.email.isNotBlank() &&
-                            uiState.password.length >= 6 && uiState.password == uiState.confirmPassword &&
-                            uiState.termsAccepted
+                            uiState.password.length >= 6 && uiState.termsAccepted
 
                     Button(
                         onClick = viewModel::register,
                         enabled = isFormValid && !uiState.isLoading,
-                        modifier = Modifier.fillMaxWidth().height(52.dp),
-                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        shape = RoundedCornerShape(8.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = ElectricBlue,
+                            containerColor = TextPrimary,
                             disabledContainerColor = NavyBorder
                         )
                     ) {
                         if (uiState.isLoading) {
-                            CircularProgressIndicator(color = TextPrimary, modifier = Modifier.size(24.dp))
+                            CircularProgressIndicator(color = DeepNavy, modifier = Modifier.size(20.dp))
                         } else {
-                            Text("Create Account", color = TextPrimary, fontWeight = FontWeight.Bold)
+                            Text("Create my account", color = DeepNavy, fontWeight = FontWeight.SemiBold)
                         }
                     }
-                }
-            }
 
-            Spacer(modifier = Modifier.height(24.dp))
-            Row {
-                Text("Already have an account? ", color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
-                Text("Login", color = BlueLight, style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Bold, modifier = Modifier.clickable { onNavigateToLogin() })
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Text("Already have an account? ", color = TextSecondary.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall)
+                        Text("Sign in", color = TextPrimary, style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Bold, modifier = Modifier.clickable { onNavigateToLogin() })
+                    }
+                }
             }
         }
     }
@@ -224,15 +226,6 @@ private fun PasswordStrengthBar(strength: PasswordStrength) {
         }
     }
 }
-
-@Composable
-private fun textFieldColors() = OutlinedTextFieldDefaults.colors(
-    focusedBorderColor = ElectricBlue,
-    unfocusedBorderColor = NavyBorder,
-    focusedTextColor = TextPrimary,
-    unfocusedTextColor = TextPrimary,
-    cursorColor = ElectricBlue
-)
 
 @Preview(showBackground = true, backgroundColor = 0xFF0A0E1A)
 @Composable

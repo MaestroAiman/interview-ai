@@ -2,6 +2,7 @@ package com.pfa.interviewai.service;
 
 import com.pfa.interviewai.model.User;
 import com.pfa.interviewai.repository.UserRepository;
+import com.pfa.interviewai.security.PasswordHasher;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
@@ -41,7 +42,7 @@ public class UserService {
         User user = User.builder()
                 .name(name)
                 .email(email)
-                .passwordHash(hashPassword(password))
+                .passwordHash(PasswordHasher.hash(password))
                 .role(role != null ? role.toUpperCase() : "USER")
                 .targetPosition(targetPosition)
                 .createdAt(java.time.Instant.now().toString())
@@ -62,17 +63,5 @@ public class UserService {
 
     public void deleteUser(String userId) throws ExecutionException, InterruptedException {
         userRepository.delete(userId);
-    }
-
-    private String hashPassword(String password) {
-        try {
-            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
-            byte[] hash = md.digest(password.getBytes());
-            StringBuilder sb = new StringBuilder();
-            for (byte b : hash) sb.append(String.format("%02x", b));
-            return sb.toString();
-        } catch (Exception e) {
-            throw new RuntimeException("Password hashing failed", e);
-        }
     }
 }

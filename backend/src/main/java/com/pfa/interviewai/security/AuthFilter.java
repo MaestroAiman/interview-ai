@@ -1,5 +1,6 @@
 package com.pfa.interviewai.security;
 
+import io.jsonwebtoken.Claims;
 import jakarta.inject.Inject;
 import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;
@@ -19,7 +20,7 @@ import java.util.Set;
 public class AuthFilter implements Filter {
 
     private static final Set<String> PUBLIC_PAGES = Set.of(
-        "/landing.xhtml", "/login.xhtml", "/register.xhtml", "/error.xhtml"
+        "/login.xhtml", "/register.xhtml", "/error.xhtml"
     );
 
     @Inject
@@ -40,14 +41,15 @@ public class AuthFilter implements Filter {
         }
 
         String token = extractTokenFromCookie(request);
+        Claims claims = token != null ? tryParseClaims(token) : null;
 
-        if (token != null && jwtUtil.isTokenValid(token)) {
-            request.setAttribute("currentUserId",    jwtUtil.extractUserId(token));
-            request.setAttribute("currentUserEmail", jwtUtil.extractEmail(token));
-            request.setAttribute("currentUserRole",  jwtUtil.extractRole(token));
+        if (claims != null) {
+            String role = claims.get("role", String.class);
+            request.setAttribute("currentUserId",    claims.get("userId", String.class));
+            request.setAttribute("currentUserEmail", claims.getSubject());
+            request.setAttribute("currentUserRole",  role);
 
-            if (path.startsWith("/admin/") &&
-                !"ADMIN".equals(jwtUtil.extractRole(token))) {
+            if (path.startsWith("/admin/") && !"ADMIN".equals(role)) {
                 response.sendRedirect(request.getContextPath() + "/dashboard.xhtml");
                 return;
             }
@@ -55,6 +57,14 @@ public class AuthFilter implements Filter {
             chain.doFilter(req, res);
         } else {
             response.sendRedirect(request.getContextPath() + "/login.xhtml");
+        }
+    }
+
+    private Claims tryParseClaims(String token) {
+        try {
+            return jwtUtil.parseClaims(token);
+        } catch (Exception e) {
+            return null;
         }
     }
 
@@ -70,6 +80,6 @@ public class AuthFilter implements Filter {
     private boolean isPublic(String path) {
         return PUBLIC_PAGES.contains(path) ||
                path.startsWith("/jakarta.faces") ||
-               path.contains("/resources/");
+               path.startsWith("/resources/");
     }
 }

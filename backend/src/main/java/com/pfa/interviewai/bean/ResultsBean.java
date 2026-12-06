@@ -13,10 +13,14 @@ import java.io.Serializable;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 @Named
 @ViewScoped
 public class ResultsBean implements Serializable {
+
+    private static final Logger log = Logger.getLogger(ResultsBean.class.getName());
 
     @Inject private SessionService sessionService;
     @Inject private FeedbackService feedbackService;
@@ -32,6 +36,7 @@ public class ResultsBean implements Serializable {
             session = sessionService.findById(sessionId);
             feedbacks = feedbackService.getFeedbackForSession(sessionId);
         } catch (Exception e) {
+            log.log(Level.WARNING, "Failed to load results for session " + sessionId, e);
         }
     }
 

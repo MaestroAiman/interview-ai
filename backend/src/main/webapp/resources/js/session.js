@@ -32,44 +32,31 @@ function updateTimerDisplay() {
                              timerSeconds > 10 ? '#F59E0B' : '#F43F5E'
 }
 
-// ── Chat bubbles ──────────────────────────────────────────────────────────
+// ── Mode-focus question rendering ───────────────────────────────────────────
+// chatArea holds only the CURRENT question (no scrolling chat log). Previous
+// answered question is summarized separately in #previousQuestionSlot.
 function appendAIBubble(text) {
-    const chatArea = document.getElementById('chatArea')
-    const bubble = document.createElement('div')
-    bubble.className = 'bubble-ai animate-in'
-    bubble.innerHTML = `
-        <div class="bubble-avatar">AI</div>
-        <div class="bubble-content">${text}</div>`
-    chatArea.appendChild(bubble)
-    chatArea.scrollTop = chatArea.scrollHeight
+    document.getElementById('chatArea').innerHTML =
+        `<div class="question-current-text animate-in">${escapeHtml(text)}</div>`
 }
 
-function appendUserBubble(text) {
-    const chatArea = document.getElementById('chatArea')
-    const bubble = document.createElement('div')
-    bubble.className = 'bubble-user animate-in'
-    bubble.innerHTML = `<div class="bubble-content">${text}</div>`
-    chatArea.appendChild(bubble)
-    chatArea.scrollTop = chatArea.scrollHeight
+function updatePreviousQuestionSlot(index, text, score) {
+    const slot = document.getElementById('previousQuestionSlot')
+    if (!slot) return
+    document.getElementById('prevQLabel').textContent =
+        'QUESTION ' + index + ' · ANSWERED · ' + Number(score || 0).toFixed(1)
+    document.getElementById('prevQText').textContent = text
+    slot.style.display = ''
 }
 
 function showTypingIndicator() {
-    const chatArea = document.getElementById('chatArea')
-    const typing = document.createElement('div')
-    typing.id = 'typingIndicator'
-    typing.className = 'bubble-ai'
-    typing.innerHTML = `
-        <div class="bubble-avatar">AI</div>
-        <div class="typing-dots">
-            <span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>
-        </div>`
-    chatArea.appendChild(typing)
-    chatArea.scrollTop = chatArea.scrollHeight
+    const btn = document.getElementById('sendBtn')
+    if (btn) btn.classList.add('is-loading')
 }
 
 function hideTypingIndicator() {
-    const el = document.getElementById('typingIndicator')
-    if (el) el.remove()
+    const btn = document.getElementById('sendBtn')
+    if (btn) btn.classList.remove('is-loading')
 }
 
 // ── Answer submission ──────────────────────────────────────────────────────
@@ -78,7 +65,6 @@ function submitAnswer() {
     if (!answerText) return
 
     clearInterval(timerInterval)
-    appendUserBubble(answerText)
     document.getElementById('answerInput').value = ''
     document.getElementById('sendBtn').disabled = true
     showTypingIndicator()
@@ -99,6 +85,8 @@ function submitAnswer() {
         document.getElementById('nextBtn').onclick = () => {
             hideFeedbackPanel()
             if (result.nextQuestion) {
+                const answeredText = document.getElementById('chatArea').textContent.trim()
+                updatePreviousQuestionSlot(questionIndex, answeredText, result.feedback.overallScore)
                 currentQuestionId = result.nextQuestion.id
                 questionIndex++
                 updateProgress()
@@ -124,8 +112,7 @@ function submitAnswer() {
 
 // ── Feedback panel ─────────────────────────────────────────────────────────
 function showFeedbackPanel(feedback) {
-    const panel = document.getElementById('feedbackPanel')
-    panel.classList.remove('d-none')
+    document.getElementById('sessionBody').classList.add('has-feedback')
 
     const score = feedback.overallScore
     const circumference = 2 * Math.PI * 35
@@ -149,7 +136,7 @@ function setBar(barId, valId, score) {
 }
 
 function hideFeedbackPanel() {
-    document.getElementById('feedbackPanel').classList.add('d-none')
+    document.getElementById('sessionBody').classList.remove('has-feedback')
 }
 
 function updateProgress() {
@@ -158,43 +145,31 @@ function updateProgress() {
         ((questionIndex / totalQuestions) * 100) + '%'
 }
 
-// ── Resume: restore prior Q&A chat history ────────────────────────────────
+// ── Resume: summarize the most recently answered question (mode-focus) ─────
 async function restoreSessionHistory(sessionId) {
     try {
         const resp = await fetch('/interview-ai/api/sessions/' + sessionId)
         if (!resp.ok) return
         const state = await resp.json()
 
-        const chatArea = document.getElementById('chatArea')
-        // The server-rendered current-question bubble is the first child.
-        // Insert history BEFORE it so the order becomes:
-        //   Q1 → A1 → Q2 → A2 → … → current-question (server-rendered)
-        const anchor = chatArea.firstElementChild
-
         const questions = (state.questions || []).sort((a, b) => a.order - b.order)
         // Use feedbacks as the answered-question marker: the legacy /api/session/answer
         // endpoint only saves Feedback (not Answer) objects. Each Feedback has
-        // questionId (for matching) and answerText (the user's original answer).
+        // questionId (for matching) and overallScore.
         const feedbacks = state.feedbacks || []
 
+        let lastAnswered = null
+        let lastIndex = 0
         for (const q of questions) {
             const fb = feedbacks.find(f => f.questionId === q.id)
             if (!fb) break   // first question without feedback = resume point
-
-            const aiBubble = document.createElement('div')
-            aiBubble.className = 'bubble-ai'
-            aiBubble.innerHTML =
-                `<div class="bubble-avatar">AI</div>` +
-                `<div class="bubble-content">${escapeHtml(q.content)}</div>`
-
-            const userBubble = document.createElement('div')
-            userBubble.className = 'bubble-user'
-            userBubble.innerHTML = `<div class="bubble-content">${escapeHtml(fb.answerText || '')}</div>`
-
-            chatArea.insertBefore(aiBubble,  anchor)
-            chatArea.insertBefore(userBubble, anchor)
+            lastIndex++
+            lastAnswered = { q, fb }
         }
-        chatArea.scrollTop = chatArea.scrollHeight
+
+        if (lastAnswered) {
+            updatePreviousQuestionSlot(lastIndex, lastAnswered.q.content, lastAnswered.fb.overallScore)
+        }
     } catch (e) {
         console.warn('Could not restore session history:', e)
     }
@@ -219,10 +194,12 @@ function toggleRecording() {
     }
     if (isRecording) {
         recognition.stop()
-        isRecording = false
-        document.getElementById('micIcon').className = 'bi bi-mic-fill'
-        document.getElementById('micPulse').style.display = 'none'
+        setMicState(false)
     } else {
+        if (recognition) {
+            recognition.onresult = null
+            recognition.onend = null
+        }
         recognition = new SpeechRecognition()
         recognition.lang = 'fr-FR'
         recognition.continuous = false
@@ -232,16 +209,17 @@ function toggleRecording() {
                 .map(r => r[0].transcript).join('')
             document.getElementById('answerInput').value = transcript
         }
-        recognition.onend = () => {
-            isRecording = false
-            document.getElementById('micIcon').className = 'bi bi-mic-fill'
-            document.getElementById('micPulse').style.display = 'none'
-        }
+        recognition.onend = () => setMicState(false)
         recognition.start()
-        isRecording = true
-        document.getElementById('micIcon').className = 'bi bi-stop-fill'
-        document.getElementById('micPulse').style.display = 'block'
+        setMicState(true)
     }
+}
+
+function setMicState(recording) {
+    isRecording = recording
+    document.getElementById('micIcon').className = recording ? 'bi bi-stop-fill' : 'bi bi-mic-fill'
+    document.getElementById('micPulse').style.display = recording ? 'block' : 'none'
+    document.getElementById('micBtn').setAttribute('aria-pressed', recording ? 'true' : 'false')
 }
 
 // ── Init ───────────────────────────────────────────────────────────────────

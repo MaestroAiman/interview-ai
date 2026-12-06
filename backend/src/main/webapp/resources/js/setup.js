@@ -76,6 +76,22 @@ let cvSelectedFile = null
 
 document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('.step-panel').forEach(p => p.classList.add('d-none'))
+
+    // Dashboard "Quick Start" rows link here as ?type=TECHNICAL|HR|DOMAIN. When present,
+    // skip the CV-vs-manual gateway (the user already expressed clear intent) and land on
+    // step 1 with that type pre-highlighted, instead of the generic unfilled gateway.
+    const requestedType = new URLSearchParams(location.search).get('type')
+    const validTypes = ['TECHNICAL', 'HR', 'DOMAIN']
+    if (requestedType && validTypes.includes(requestedType)) {
+        const indicator = document.getElementById('main-step-indicator')
+        if (indicator) indicator.style.display = ''
+        goToStep(1)
+        const card = Array.from(document.querySelectorAll('.type-card'))
+            .find(c => (c.getAttribute('onclick') || '').includes("'" + requestedType + "'"))
+        if (card) selectType(requestedType, card)
+        return
+    }
+
     const s0 = document.getElementById('step0')
     if (s0) s0.classList.remove('d-none')
     const indicator = document.getElementById('main-step-indicator')

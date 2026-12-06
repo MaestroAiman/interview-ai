@@ -88,19 +88,22 @@ Lorsque les logs affichent `Server startup in [X] milliseconds`, l'application e
 
 | Endpoint | URL | Description |
 |----------|-----|-------------|
-| Application Web | <http://localhost:8080/interview-ai/> | Page d'accueil (landing.xhtml) |
+| Application Web | <http://localhost:8080/interview-ai/> | Page de connexion (login.xhtml) |
 | API REST | <http://localhost:8080/interview-ai/api/> | Endpoints JAX-RS |
-| Health check AI | <http://localhost:8080/interview-ai/api/health/ai> | État du provider AI (Ollama) |
+| Health check AI | <http://localhost:8080/interview-ai/api/health/ai> | État du provider AI (Ollama) — nécessite un JWT valide |
+| Métriques Prometheus | <http://localhost:8080/interview-ai/api/metrics> | Nécessite le bearer token `METRICS_TOKEN` (ou un JWT ADMIN) |
 | Ollama API | <http://localhost:11434> | Serveur LLM (utilisable directement) |
 
-**Vérification rapide de l'AI** :
+**Vérification rapide de l'AI** (nécessite de se connecter dans l'app pour récupérer un JWT) :
 ```bash
-curl http://localhost:8080/interview-ai/api/health/ai
+curl -H "Authorization: Bearer <votre JWT>" http://localhost:8080/interview-ai/api/health/ai
 ```
 Doit retourner quelque chose comme :
 ```json
 {"status":"ok","provider":"ollama","model":"mistral:7b","latencyMs":123}
 ```
+
+**Métriques Prometheus** : avant le premier lancement, créer `backend/monitoring/metrics_token.txt` contenant exactement la même valeur que `METRICS_TOKEN` dans `backend/.env` (fichier non commité, comme `firebase-service-account.json`).
 
 ---
 

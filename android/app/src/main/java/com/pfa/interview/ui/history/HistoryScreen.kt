@@ -124,7 +124,7 @@ fun HistoryScreen(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                items(uiState.filteredSessions) { session ->
+                items(uiState.filteredSessions, key = { it.id }) { session ->
                     val isCompleted = session.status == "COMPLETED"
                     HistorySessionCard(
                         session = session,

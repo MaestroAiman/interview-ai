@@ -8,8 +8,13 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -20,9 +25,23 @@ class TokenDataStore @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
     private val dataStore = context.dataStore
+    private val cacheScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    // Kept in sync with the DataStore so request interceptors can read the
+    // token synchronously instead of blocking the calling thread on disk I/O.
+    @Volatile private var cachedToken: String? = null
+
+    init {
+        dataStore.data.map { it[TOKEN_KEY] }
+            .onEach { cachedToken = it }
+            .launchIn(cacheScope)
+    }
+
+    fun getCachedToken(): String? = cachedToken
 
     suspend fun saveToken(token: String) {
         dataStore.edit { it[TOKEN_KEY] = token }
+        cachedToken = token
     }
 
     suspend fun getToken(): String? {
@@ -31,6 +50,7 @@ class TokenDataStore @Inject constructor(
 
     suspend fun clearToken() {
         dataStore.edit { it.remove(TOKEN_KEY) }
+        cachedToken = null
     }
 
     suspend fun saveUserId(userId: String) {
@@ -69,6 +89,7 @@ class TokenDataStore @Inject constructor(
 
     suspend fun clearAll() {
         dataStore.edit { it.clear() }
+        cachedToken = null
     }
 
     companion object {

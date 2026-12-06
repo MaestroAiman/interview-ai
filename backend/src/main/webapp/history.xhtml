@@ -23,7 +23,7 @@
             <c:choose>
                 <c:when test="#{empty historyBean.sessions}">
                     <div class="empty-state">
-                        <div class="empty-icon">📋</div>
+                        <i class="bi bi-clock-history" style="font-size:2.5rem;color:var(--text-muted)"></i>
                         <p>No sessions yet. Start your first interview!</p>
                         <h:link outcome="/setup" styleClass="btn-primary-custom">Get Started</h:link>
                     </div>
@@ -47,11 +47,7 @@
                                 <ui:repeat value="#{historyBean.sessions}" var="s">
                                     <tr>
                                         <td class="font-display">#{s.position}</td>
-                                        <td>
-                                            <span class="badge badge-#{s.type.name().toLowerCase()}">
-                                                #{s.type.icon} #{s.type.label}
-                                            </span>
-                                        </td>
+                                        <td class="text-secondary">#{s.type.label}</td>
                                         <td>#{s.difficulty.label}</td>
                                         <td class="font-mono">#{s.questionCount}</td>
                                         <td>

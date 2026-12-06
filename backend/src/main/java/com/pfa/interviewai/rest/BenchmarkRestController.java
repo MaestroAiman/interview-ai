@@ -2,6 +2,7 @@ package com.pfa.interviewai.rest;
 
 import com.pfa.interviewai.rest.dto.BenchmarkResultDto;
 import com.pfa.interviewai.security.JwtUtil;
+import com.pfa.interviewai.service.AiTaskExecutor;
 import com.pfa.interviewai.service.ClaudeAIService;
 import com.pfa.interviewai.service.OllamaAIService;
 import jakarta.enterprise.context.RequestScoped;
@@ -37,6 +38,7 @@ public class BenchmarkRestController {
     @Inject private ClaudeAIService claudeService;
     @Inject private OllamaAIService ollamaService;
     @Inject private JwtUtil         jwtUtil;
+    @Inject private AiTaskExecutor  aiTaskExecutor;
 
     @GET
     @Path("/ai")
@@ -54,10 +56,10 @@ public class BenchmarkRestController {
 
         // Both providers called in parallel — metrics recorded inside each service
         CompletableFuture<BenchmarkResultDto.ProviderResult> claudeFuture =
-            CompletableFuture.supplyAsync(() -> run("claude", op));
+            CompletableFuture.supplyAsync(() -> run("claude", op), aiTaskExecutor.get());
 
         CompletableFuture<BenchmarkResultDto.ProviderResult> ollamaFuture =
-            CompletableFuture.supplyAsync(() -> run("ollama", op));
+            CompletableFuture.supplyAsync(() -> run("ollama", op), aiTaskExecutor.get());
 
         BenchmarkResultDto dto = new BenchmarkResultDto(
             op,

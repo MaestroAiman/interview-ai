@@ -22,78 +22,82 @@
              data-question-index="#{sessionBean.currentQuestionIndex}"
              style="display:none"/>
 
-        <div class="session-layout">
+        <div class="session-mf-shell">
 
-            <div class="session-sidebar">
-                <div class="card-dark p-3 mb-3">
-                    <div class="session-meta">
-                        <h:panelGroup rendered="#{sessionBean.session != null}">
-                            <span class="badge badge-#{sessionBean.session.type.name().toLowerCase()}">
-                                #{sessionBean.session.type.icon} #{sessionBean.session.type.label}
-                            </span>
-                            <div class="session-position mt-2">#{sessionBean.session.position}</div>
-                        </h:panelGroup>
-                    </div>
-                </div>
+            <header class="session-mf-header">
+                <h:panelGroup rendered="#{sessionBean.session != null}" styleClass="session-mf-breadcrumb">
+                    <span class="font-display">#{sessionBean.session.position}</span>
+                    <span class="session-mf-sep">/</span>
+                    <span class="text-secondary">#{sessionBean.session.type.label} · #{sessionBean.session.difficulty.label}</span>
+                </h:panelGroup>
 
-                <div class="card-dark p-3 mb-3 text-center">
-                    <svg class="timer-circle" viewBox="0 0 100 100" width="120" height="120">
-                        <circle cx="50" cy="50" r="45" class="timer-track"/>
-                        <circle cx="50" cy="50" r="45" class="timer-progress" id="timerProgress"/>
-                        <text x="50" y="55" class="timer-text" id="timerText">60</text>
-                    </svg>
-                    <div class="text-secondary small">seconds remaining</div>
-                </div>
-
-                <div class="card-dark p-3">
-                    <div class="text-secondary small mb-2">Progress</div>
-                    <div class="progress-bar-custom">
+                <div class="session-mf-progress">
+                    <span class="font-mono session-mf-qlabel">
+                        QUESTION <span id="qIndex">1</span>
+                        <h:panelGroup rendered="#{sessionBean.session != null}"> / #{sessionBean.session.questionCount}</h:panelGroup>
+                    </span>
+                    <div class="progress-bar-custom session-mf-bar">
                         <div class="progress-fill" id="progressFill" style="width:0%"/>
                     </div>
-                    <div class="font-mono small mt-1">
-                        <span id="qIndex">1</span>
-                        <h:panelGroup rendered="#{sessionBean.session != null}">
-                            / #{sessionBean.session.questionCount}
-                        </h:panelGroup>
-                    </div>
                 </div>
-            </div>
 
-            <div class="session-main">
-                <div class="chat-area" id="chatArea">
-                    <h:panelGroup rendered="#{sessionBean.currentQuestion != null}">
-                        <div class="bubble-ai">
-                            <div class="bubble-avatar">AI</div>
-                            <div class="bubble-content">#{sessionBean.currentQuestion.content}</div>
+                <div class="session-mf-timer">
+                    <svg class="timer-circle-sm" viewBox="0 0 100 100">
+                        <circle cx="50" cy="50" r="45" class="timer-track"/>
+                        <circle cx="50" cy="50" r="45" class="timer-progress" id="timerProgress"/>
+                    </svg>
+                    <span class="font-mono" id="timerText">60</span>
+                </div>
+
+                <h:link outcome="/dashboard" styleClass="btn-secondary-custom session-mf-quit">Quit</h:link>
+            </header>
+
+            <div class="session-mf-body" id="sessionBody">
+                <div class="session-mf-main">
+                    <div class="session-mf-inner">
+                        <div id="previousQuestionSlot" class="question-faded" style="display:none">
+                            <div class="question-faded-label font-mono" id="prevQLabel"></div>
+                            <div class="question-faded-text" id="prevQText"></div>
                         </div>
-                    </h:panelGroup>
+                        <div class="question-divider"></div>
+
+                        <div class="question-current">
+                            <div class="question-avatar">AI</div>
+                            <div id="chatArea" class="question-current-wrap">
+                                <h:panelGroup rendered="#{sessionBean.currentQuestion != null}">
+                                    <div class="question-current-text">#{sessionBean.currentQuestion.content}</div>
+                                </h:panelGroup>
+                            </div>
+                        </div>
+
+                        <div class="input-area">
+                            <div class="input-row">
+                                <button type="button" id="micBtn" class="btn-mic"
+                                        onclick="toggleRecording()" title="Record voice answer"
+                                        aria-label="Record voice answer" aria-pressed="false">
+                                    <i class="bi bi-mic-fill" id="micIcon"/>
+                                    <span class="mic-pulse" id="micPulse"/>
+                                </button>
+                                <textarea id="answerInput"
+                                          class="answer-textarea"
+                                          placeholder="Type your answer here, or use the mic..."
+                                          rows="3"></textarea>
+                                <button type="button" id="sendBtn" class="btn-send" onclick="submitAnswer()"
+                                        aria-label="Send answer">
+                                    <i class="bi bi-send-fill"/>
+                                </button>
+                            </div>
+                            <div class="input-hint text-secondary small">
+                                Type or speak your answer · Ctrl+Enter to send
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
-                <div class="input-area">
-                    <div class="input-row">
-                        <button type="button" id="micBtn" class="btn-mic"
-                                onclick="toggleRecording()" title="Record voice answer">
-                            <i class="bi bi-mic-fill" id="micIcon"/>
-                            <span class="mic-pulse" id="micPulse"/>
-                        </button>
-                        <textarea id="answerInput"
-                                  class="answer-textarea"
-                                  placeholder="Type your answer here, or use the mic..."
-                                  rows="3"></textarea>
-                        <button type="button" id="sendBtn" class="btn-send" onclick="submitAnswer()">
-                            <i class="bi bi-send-fill"/>
-                        </button>
-                    </div>
-                    <div class="input-hint text-secondary small">
-                        <i class="bi bi-keyboard"/> Type your answer · or
-                        <i class="bi bi-mic"/> Record voice · Ctrl+Enter to submit
-                    </div>
-                </div>
-
-                <div id="feedbackPanel" class="feedback-panel d-none">
+                <aside id="feedbackPanel" class="feedback-panel">
                     <div class="feedback-header">
                         <h5>AI Feedback</h5>
-                        <button type="button" class="btn-next" onclick="nextQuestion()" id="nextBtn">
+                        <button type="button" class="btn-next" id="nextBtn">
                             Next Question <i class="bi bi-arrow-right"/>
                         </button>
                     </div>
@@ -125,10 +129,10 @@
                     </div>
                     <div class="feedback-comment" id="feedbackComment"></div>
                     <div class="feedback-improvements card-dark p-3 mt-2">
-                        <div class="text-amber small mb-1">💡 To improve</div>
+                        <div class="text-amber small mb-1"><i class="bi bi-lightbulb"/> To improve</div>
                         <div id="feedbackImprovements" class="small"></div>
                     </div>
-                </div>
+                </aside>
             </div>
         </div>
     </ui:define>

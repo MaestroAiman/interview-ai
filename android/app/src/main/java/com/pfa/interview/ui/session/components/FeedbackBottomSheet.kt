@@ -1,9 +1,5 @@
 package com.pfa.interview.ui.session.components
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -12,13 +8,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.pfa.interview.core.ui.components.CriteriaBarRow
+import com.pfa.interview.core.ui.components.ScoreRing
 import com.pfa.interview.data.model.Feedback
 import com.pfa.interview.ui.theme.*
 
@@ -91,20 +86,20 @@ fun FeedbackBottomSheet(
             Spacer(modifier = Modifier.height(24.dp))
 
             // 5-score breakdown
-            ScoreBreakdownRow("Relevance", feedback.relevanceScore)
+            CriteriaBarRow("Relevance", feedback.relevanceScore)
             Spacer(modifier = Modifier.height(10.dp))
-            ScoreBreakdownRow("Clarity", feedback.clarityScore)
+            CriteriaBarRow("Clarity", feedback.clarityScore)
             if (feedback.depthScore > 0f) {
                 Spacer(modifier = Modifier.height(10.dp))
-                ScoreBreakdownRow("Depth", feedback.depthScore / 10f)
+                CriteriaBarRow("Depth", feedback.depthScore / 10f)
             }
             if (feedback.vocabularyScore > 0f) {
                 Spacer(modifier = Modifier.height(10.dp))
-                ScoreBreakdownRow("Vocabulary", feedback.vocabularyScore / 10f)
+                CriteriaBarRow("Vocabulary", feedback.vocabularyScore / 10f)
             }
             if (feedback.examplesScore > 0f) {
                 Spacer(modifier = Modifier.height(10.dp))
-                ScoreBreakdownRow("Examples", feedback.examplesScore / 10f)
+                CriteriaBarRow("Examples", feedback.examplesScore / 10f)
             }
 
             // Key Strengths
@@ -231,66 +226,6 @@ private fun FeedbackSection(
             Spacer(modifier = Modifier.height(8.dp))
             content()
         }
-    }
-}
-
-@Composable
-private fun ScoreRing(score: Float, color: Color) {
-    var animStarted by remember { mutableStateOf(false) }
-    val animatedSweep by animateFloatAsState(
-        targetValue = if (animStarted) (score / 10f) * 360f else 0f,
-        animationSpec = tween(1000),
-        label = "score_ring"
-    )
-    LaunchedEffect(Unit) { animStarted = true }
-
-    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(120.dp)) {
-        Canvas(modifier = Modifier.size(120.dp)) {
-            drawArc(NavyBorder, -90f, 360f, false, style = Stroke(12.dp.toPx(), cap = StrokeCap.Round))
-            drawArc(color, -90f, animatedSweep, false, style = Stroke(12.dp.toPx(), cap = StrokeCap.Round))
-        }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                String.format("%.1f", score),
-                style = MaterialTheme.typography.headlineMedium,
-                color = color,
-                fontWeight = FontWeight.Bold
-            )
-            Text("/ 10", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
-        }
-    }
-}
-
-@Composable
-private fun ScoreBreakdownRow(label: String, score: Float) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = TextSecondary,
-            modifier = Modifier.width(90.dp)
-        )
-        LinearProgressIndicator(
-            progress = { score / 10f },
-            modifier = Modifier
-                .weight(1f)
-                .height(8.dp)
-                .clip(RoundedCornerShape(4.dp)),
-            color = when {
-                score >= 7f -> Emerald
-                score >= 5f -> Amber
-                else -> Rose
-            },
-            trackColor = NavyBorder
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            String.format("%.1f", score),
-            style = MaterialTheme.typography.labelLarge,
-            color = TextPrimary,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.width(32.dp)
-        )
     }
 }
 

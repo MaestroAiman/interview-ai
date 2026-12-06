@@ -17,12 +17,15 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
 import java.util.Map;
+import java.util.logging.Logger;
 
 @Path("/auth")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
 @RequestScoped
 public class AuthRestController {
+
+    private static final Logger log = Logger.getLogger(AuthRestController.class.getName());
 
     @Inject private AuthService authService;
     @Inject private UserRepository userRepository;
@@ -42,8 +45,7 @@ public class AuthRestController {
             return Response.status(status)
                 .entity(Map.of("error", e.getMessage())).build();
         } catch (Exception e) {
-            return Response.serverError()
-                .entity(Map.of("error", e.getMessage())).build();
+            return RestErrors.internalError(log, "Failed to register user", e);
         }
     }
 
@@ -59,8 +61,7 @@ public class AuthRestController {
             return Response.status(Response.Status.UNAUTHORIZED)
                 .entity(Map.of("error", e.getMessage())).build();
         } catch (Exception e) {
-            return Response.serverError()
-                .entity(Map.of("error", e.getMessage())).build();
+            return RestErrors.internalError(log, "Failed to log in", e);
         }
     }
 

@@ -19,7 +19,7 @@ public class AppConfig {
     }
 
     public String getFirebaseProjectId() {
-        return "interview-simulator-pfa";
+        return System.getenv().getOrDefault("FIREBASE_PROJECT_ID", "interview-simulator-pfa");
     }
 
     public String getJwtSecret() {
@@ -33,6 +33,15 @@ public class AppConfig {
 
     public long getJwtExpirationMs() {
         return 86_400_000L; // 24 hours in ms
+    }
+
+    public String getMetricsToken() {
+        String token = System.getenv("METRICS_TOKEN");
+        if (token == null || token.isBlank()) {
+            throw new IllegalStateException(
+                "METRICS_TOKEN n'est pas défini : ajoutez-le dans backend/.env (voir .env.example)");
+        }
+        return token;
     }
 
     public String getClaudeApiUrl() {

@@ -19,12 +19,15 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
 import java.util.Map;
+import java.util.logging.Logger;
 
 @Path("/history")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
 @RequestScoped
 public class HistoryRestController extends BaseRestController {
+
+    private static final Logger log = Logger.getLogger(HistoryRestController.class.getName());
 
     @Inject private SessionService sessionService;
     @Inject private JwtUtil jwtUtil;
@@ -47,7 +50,7 @@ public class HistoryRestController extends BaseRestController {
             HistoryPageDto result = sessionService.getSessionHistory(userId, page, size);
             return Response.ok(result).build();
         } catch (Exception e) {
-            return Response.serverError().entity(Map.of("error", e.getMessage())).build();
+            return RestErrors.internalError(log, "Failed to load session history", e);
         }
     }
 
@@ -74,7 +77,7 @@ public class HistoryRestController extends BaseRestController {
                 : e.getMessage().contains("Access denied") ? 403 : 400;
             return Response.status(status).entity(Map.of("error", e.getMessage())).build();
         } catch (Exception e) {
-            return Response.serverError().entity(Map.of("error", e.getMessage())).build();
+            return RestErrors.internalError(log, "Failed to load session details", e);
         }
     }
 

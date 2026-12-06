@@ -15,13 +15,15 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
-import java.util.Map;
+import java.util.logging.Logger;
 
 @Path("/session")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
 @RequestScoped
 public class SessionRestController extends BaseRestController {
+
+    private static final Logger log = Logger.getLogger(SessionRestController.class.getName());
 
     @Inject private SessionService sessionService;
     @Inject private JwtUtil jwtUtil;
@@ -41,8 +43,7 @@ public class SessionRestController extends BaseRestController {
             AnswerResponse result = sessionService.submitAnswer(req);
             return Response.ok(result).build();
         } catch (Exception e) {
-            return Response.serverError()
-                .entity(Map.of("error", e.getMessage())).build();
+            return RestErrors.internalError(log, "Failed to submit answer", e);
         }
     }
 

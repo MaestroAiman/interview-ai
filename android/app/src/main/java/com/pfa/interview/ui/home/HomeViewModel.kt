@@ -34,6 +34,7 @@ data class HomeUiState(
     val averageScore: Float = 0f,
     val streakDays: Int = 0,
     val recentSessions: List<InterviewSession> = emptyList(),
+    val scoreTrend: List<Pair<String, Float>> = emptyList(),
     val dailyTip: String = "",
     val isLoading: Boolean = false,
     val error: String? = null
@@ -62,16 +63,20 @@ class HomeViewModel @Inject constructor(
                 when (result) {
                     is Resource.Success -> {
                         val sessions = result.data
-                        val avg = if (sessions.isEmpty()) 0f
-                        else sessions.filter { it.overallScore > 0 }.map { it.overallScore }
-                            .average().toFloat()
+                        val scored = sessions.filter { it.overallScore > 0 }
+                        val avg = if (scored.isEmpty()) 0f
+                        else scored.map { it.overallScore }.average().toFloat()
                         val streak = computeStreak(sessions)
+                        val trend = scored.takeLast(10).mapIndexed { i, s ->
+                            Pair("#${i + 1}", s.overallScore)
+                        }
                         _uiState.update {
                             it.copy(
                                 totalSessions = sessions.size,
                                 averageScore = avg,
                                 streakDays = streak,
                                 recentSessions = sessions.take(3),
+                                scoreTrend = trend,
                                 isLoading = false
                             )
                         }

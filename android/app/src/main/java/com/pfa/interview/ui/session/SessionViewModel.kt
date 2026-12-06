@@ -299,8 +299,6 @@ class SessionViewModel @Inject constructor(
         }
     }
 
-    fun clearError() = _uiState.update { it.copy(error = null) }
-
     private fun startTimer() {
         timerJob?.cancel()
         _uiState.update { it.copy(timerSeconds = 60) }

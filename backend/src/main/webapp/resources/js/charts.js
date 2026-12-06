@@ -1,42 +1,15 @@
 // Chart.js helpers for results and progress pages
 
-function initRadarChart(canvasId, labels, data) {
-    const ctx = document.getElementById(canvasId)
-    if (!ctx) return
-    new Chart(ctx, {
-        type: 'radar',
-        data: {
-            labels: labels,
-            datasets: [{
-                label: 'Scores',
-                data: data,
-                fill: true,
-                backgroundColor: 'rgba(59,130,246,0.15)',
-                borderColor: '#3B82F6',
-                pointBackgroundColor: '#3B82F6',
-                pointRadius: 4
-            }]
-        },
-        options: {
-            scales: {
-                r: {
-                    beginAtZero: true,
-                    max: 10,
-                    ticks: { color: '#94A3B8', backdropColor: 'transparent', stepSize: 2 },
-                    grid:  { color: '#1F2937' },
-                    pointLabels: { color: '#94A3B8', font: { size: 12 } }
-                }
-            },
-            plugins: { legend: { display: false } },
-            responsive: true
-        }
-    })
-}
+let progressLineChartInstance = null
+let progressBarChartInstance = null
 
 function initProgressCharts(scores, labels) {
+    if (progressLineChartInstance) { progressLineChartInstance.destroy(); progressLineChartInstance = null }
+    if (progressBarChartInstance)  { progressBarChartInstance.destroy();  progressBarChartInstance  = null }
+
     const lineCtx = document.getElementById('progressChart')
     if (lineCtx && scores.length > 0) {
-        new Chart(lineCtx, {
+        progressLineChartInstance = new Chart(lineCtx, {
             type: 'line',
             data: {
                 labels: labels,
@@ -64,7 +37,7 @@ function initProgressCharts(scores, labels) {
 
     const barCtx = document.getElementById('barChart')
     if (barCtx && scores.length > 0) {
-        new Chart(barCtx, {
+        progressBarChartInstance = new Chart(barCtx, {
             type: 'bar',
             data: {
                 labels: labels,
@@ -89,16 +62,49 @@ function initProgressCharts(scores, labels) {
     }
 }
 
-// Auto-init radar chart on results page
-document.addEventListener('DOMContentLoaded', function() {
-    const canvas = document.getElementById('radarChart')
-    if (canvas) {
-        initRadarChart('radarChart',
-            ['Relevance', 'Clarity', 'Sentiment'],
-            [
-                parseFloat(canvas.dataset.relevance || 0),
-                parseFloat(canvas.dataset.clarity   || 0),
-                parseFloat(canvas.dataset.sentiment || 0)
-            ])
-    }
-})
+let dashboardChartInstance = null
+let dashboardChartFullScores = []
+let dashboardChartFullLabels = []
+
+function initDashboardChart(canvasId, labels, scores) {
+    const ctx = document.getElementById(canvasId)
+    if (!ctx || !scores || scores.length === 0) return
+    if (dashboardChartInstance) { dashboardChartInstance.destroy(); dashboardChartInstance = null }
+    dashboardChartFullLabels = labels
+    dashboardChartFullScores = scores
+    dashboardChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Score',
+                data: scores,
+                fill: true,
+                borderColor: '#60A5FA',
+                backgroundColor: 'rgba(59,130,246,0.15)',
+                tension: 0.35,
+                pointRadius: 3,
+                pointBackgroundColor: '#60A5FA'
+            }]
+        },
+        options: {
+            scales: {
+                y: { min: 0, max: 10, ticks: { color: '#94A3B8' }, grid: { color: '#1F2937' } },
+                x: { ticks: { color: '#94A3B8' }, grid: { display: false } }
+            },
+            plugins: { legend: { display: false } },
+            responsive: true,
+            maintainAspectRatio: false
+        }
+    })
+}
+
+function filterDashboardChart(range) {
+    if (!dashboardChartInstance) return
+    const n = range === 'all'
+        ? dashboardChartFullScores.length
+        : Math.min(parseInt(range, 10), dashboardChartFullScores.length)
+    dashboardChartInstance.data.labels = dashboardChartFullLabels.slice(0, n)
+    dashboardChartInstance.data.datasets[0].data = dashboardChartFullScores.slice(0, n)
+    dashboardChartInstance.update()
+}
