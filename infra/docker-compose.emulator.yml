@@ -1,0 +1,20 @@
+# Surcharge de développement : remplace Firebase par l'émulateur Firestore.
+# Aucun compte de service ni accès à la base de production : utile pour essayer la stack,
+# vérifier Grafana ou rejouer des scénarios sans toucher aux vraies données.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.emulator.yml up --build
+
+services:
+  firestore-emulator:
+    image: gcr.io/google.com/cloudsdktool/google-cloud-cli:emulators
+    command: ["gcloud", "emulators", "firestore", "start", "--host-port=0.0.0.0:8086"]
+    networks:
+      - ai-net
+
+  backend:
+    environment:
+      FIRESTORE_EMULATOR_HOST: "firestore-emulator:8086"
+    # Pas de compte de service avec l'émulateur.
+    secrets: !reset []
+    depends_on:
+      - firestore-emulator

@@ -222,6 +222,7 @@ Interface `AIProvider`, implémentée par `ClaudeAIService` (`@Named("claude")`)
 | A13 | `analyzeCv` côté Claude lève une exception en cas d'échec de parsing (502), alors qu'Ollama renvoie un repli. | Parité. |
 | A14 | Les feedbacks et answers sont renvoyés dans l'ordre Firestore (aléatoire, par id de document). | Parité côté API ; le web trie par `order` de question. |
 | A15 | Une erreur d'IA dans une tâche parallèle du parcours adaptatif (feedback détaillé, question suivante) arrive enveloppée dans une `ExecutionException` et donne **500**, alors que la même erreur en séquentiel donne 503. | Corrigé : l'application déballe la `CompletionException`, donc **503** dans les deux cas (relevé en phase 2). |
+| A16 | L'anneau du minuteur de session s'affiche comme un disque noir : `session.css` ne style ni `.timer-track` ni `.timer-progress` (remplissage SVG noir par défaut, trait de 1 unité invisible à 26 px). | Parité en V1 (même DOM, mêmes classes, relevé en phase 6 sur capture). Correction à décider après les captures comparées (D-028). |
 
 ---
 
@@ -910,30 +911,39 @@ Principe : faire tourner **les deux backends** sur la **même** source de donné
 
 > Tests : 19 Vitest (client HTTP, gardes, layout, connexion, inscription, déconnexion, 401 global) et 3 Playwright sur l'API simulée (`npm run dev:mock`), dont un contrôle des styles calculés (polices, couleurs, largeur de la sidebar). L'image nginx a été vérifiée : repli SPA, redirections `*.xhtml`, en-têtes de cache et de sécurité, aucune violation de la CSP.
 
-> Les pages de la phase 6 sont des emplacements (`PendingPage`) branchés sur leurs routes et leurs titres d'onglet. Login et Register sont déjà portés, car la coquille ne se visite pas sans eux.
+> Les pages de la phase 6 sont des emplacements (`PendingPage`) branchés sur leurs routes et leurs titres d'onglet (remplacés par les vraies pages en phase 6). Login et Register sont déjà portés, car la coquille ne se visite pas sans eux.
 
 **Fin de phase** : coquille navigable ; captures du layout conformes au legacy.
 
-### Phase 6 : pages web
+### Phase 6 : pages web ✅ (sauf captures comparées au legacy)
 - [x] Login, Register (faits en phase 5).
-- [ ] Dashboard (W1, graphique et onglets, démarrage rapide, sessions récentes).
-- [ ] Setup (passerelle, CV, 5 étapes, lancement).
-- [ ] **Session** (minuteur, focus, micro, panneau de feedback, reprise, enchaînement, fin).
-- [ ] Results (carte du score, critères avec règle E2, détail repliable, synthèse).
-- [ ] History (pagination, Review / Resume).
-- [ ] Progress (2 graphiques).
-- [ ] Profile.
-- [ ] Admin Dashboard (stats, tri, revue, suppression).
-- [ ] Admin Users (CRUD, comptage des sessions, garde « soi-même »).
-- [ ] Tests unitaires et E2E par page ; captures comparées.
+- [x] Dashboard (W1, graphique et onglets, démarrage rapide, sessions récentes).
+- [x] Setup (passerelle, CV, 5 étapes, lancement).
+- [x] **Session** (minuteur, focus, micro, panneau de feedback, reprise, enchaînement, fin).
+- [x] Results (carte du score, critères avec règle E2, détail repliable, synthèse).
+- [x] History (pagination, Review / Resume).
+- [x] Progress (2 graphiques).
+- [x] Profile.
+- [x] Admin Dashboard (stats, tri, revue, suppression).
+- [x] Admin Users (CRUD, comptage des sessions, garde « soi-même »).
+- [x] Tests unitaires et E2E par page.
+- [ ] Captures comparées au legacy (il faut le legacy lancé : références de phase 0).
+
+> Tests : 46 Vitest (dont 27 sur les pages : dashboard, historique paginé, progression, profil, résultats et 404/403, setup manuel et par CV avec repli, session adaptative avec enchaînement, E7, minuteur à 0 et reprise, admin sessions et utilisateurs) et 5 Playwright, dont un parcours complet setup → session de 5 questions → résultats → historique et un parcours admin. L'API est simulée en mémoire par MSW (`web/src/mocks`), avec des règles simplifiées (score selon la longueur de la réponse). La saisie vocale (Web Speech API) n'est pas testable dans jsdom ni dans Chromium sans micro : à vérifier à la main.
+
+> Bug trouvé par l'E2E et corrigé : pendant les 500 ms entre « Next Question » et l'affichage de la question suivante, une réponse envoyée partait sur la question précédente (D-024).
 
 **Fin de phase** : toutes les fonctionnalités de §3.2 cochées dans la matrice ci-dessous.
 
-### Phase 7 : infrastructure
-- [ ] `infra/docker-compose.yml` (§8.2), `.env.example` à la racine de `infra/`.
-- [ ] `infra/monitoring` : Prometheus (cible `backend`), Grafana (dashboard repris, panneaux JVM adaptés, mot de passe dans `.env`).
-- [ ] Vérifier dans Grafana les métriques d'IA par fournisseur et par opération, et le taux d'erreur.
-- [ ] Documentation `infra/README.md` (démarrage, ports, secrets, modèle Ollama léger).
+### Phase 7 : infrastructure ✅ (sauf essai sur le vrai projet Firebase)
+- [x] `infra/docker-compose.yml` (§8.2), `.env.example` à la racine de `infra/`, surcharge `docker-compose.emulator.yml` (émulateur Firestore, sans compte de service).
+- [x] `infra/monitoring` : Prometheus (cible `backend`), Grafana (dashboard repris, 3 requêtes JVM adaptées, mot de passe dans `.env`).
+- [x] Vérifier dans Grafana les métriques d'IA par fournisseur et par opération, et le taux d'erreur.
+- [x] Documentation `infra/README.md` (démarrage, ports, secrets, modèle Ollama léger).
+- [x] `HEALTHCHECK` dans `backend/Dockerfile` (§8.1).
+- [ ] Lancer la stack avec le vrai compte de service Firebase (base de test dédiée) : seule la voie émulateur a été exécutée.
+
+> Vérification faite sur la stack réelle (6 conteneurs construits depuis `backend/` et `web/`, émulateur Firestore, faux Ollama déterministe en place d'Ollama) : le backend passe `healthy`, nginx sert la SPA et relaie l'API (inscription, connexion, session adaptative de 2 questions avec fournisseur `ollama`, échec 503 avec `claude` sans clé), la redirection `login.xhtml` fonctionne, `/api/metrics` répond 401 sans jeton. Prometheus voit la cible `up` avec le jeton venu de `METRICS_TOKEN`. Les 19 requêtes des 12 panneaux du tableau de bord Grafana renvoient des séries : latence p50/p95/p99 et débit par fournisseur, latence par opération, taux d'erreur (100 % pour `claude`, sans clé), distribution de longueur de prompt, mémoire et threads JVM. Le volume `interview-ai-ollama-models` est resté intact.
 
 ### Phase 8 : recette de parité et durcissement
 - [ ] Matrice de parité (ci-dessous) 100 % cochée.
@@ -951,33 +961,34 @@ Principe : faire tourner **les deux backends** sur la **même** source de donné
 ### Matrice de parité fonctionnelle
 
 > Colonne Backend : ☑ = implémenté et couvert par les tests du nouveau backend (unitaires, MockMvc, `ApiEndToEndIT`) ; la comparaison avec le legacy (§9.2) reste à faire.
+> Colonne Web : ☑ = implémenté et couvert par Vitest et Playwright sur l'API simulée ; les captures comparées au legacy (phase 8) restent à faire.
 
 | Fonctionnalité | Backend | Web | Android OK |
 |---|---|---|---|
-| Inscription / connexion / déconnexion | ☑ | ☐ | ☐ |
-| Garde d'authentification et garde admin | ☑ | ☐ | ☐ |
+| Inscription / connexion / déconnexion | ☑ | ☑ | ☐ |
+| Garde d'authentification et garde admin | ☑ | ☑ | ☐ |
 | Mise à niveau des anciens hash SHA-256 | ☑ | — | ☐ |
-| Profil (lecture, modification du poste visé et du nom) | ☑ | ☐ | ☐ |
-| Setup manuel (5 étapes, positions rapides, `?type=`) | — | ☐ | — |
-| Analyse de CV (PDF, 5 Mo, erreurs, préremplissage, badges, raisonnement) | ☑ | ☐ | ☐ |
-| Démarrage de session adaptative | ☑ | ☐ | ☐ |
-| Réponse texte et voix, minuteur 60 s, Ctrl+Entrée | ☑ | ☐ | ☐ |
-| Feedback (anneau, barres, commentaire, axes d'amélioration) | ☑ | ☐ | ☐ |
+| Profil (lecture, modification du poste visé et du nom) | ☑ | ☑ | ☐ |
+| Setup manuel (5 étapes, positions rapides, `?type=`) | — | ☑ | — |
+| Analyse de CV (PDF, 5 Mo, erreurs, préremplissage, badges, raisonnement) | ☑ | ☑ | ☐ |
+| Démarrage de session adaptative | ☑ | ☑ | ☐ |
+| Réponse texte et voix, minuteur 60 s, Ctrl+Entrée | ☑ | ☑ (voix : à vérifier à la main) | ☐ |
+| Feedback (anneau, barres, commentaire, axes d'amélioration) | ☑ | ☑ | ☐ |
 | Difficulté adaptative et question suivante en parallèle | ☑ | — | ☐ |
-| Idempotence de la réponse | ☑ | ☐ | ☐ |
-| Reprise de session | ☑ | ☐ | ☐ |
-| Fin anticipée (`/end`) | ☑ | ☐ (cas limite) | ☐ |
-| Synthèse de fin de session | ☑ | ☐ | ☐ |
-| Résultats (score, critères, détail) | ☑ | ☐ | ☐ |
-| Historique (pagination, Review / Resume) | ☑ | ☐ | ☐ |
-| Dashboard (4 stats, graphique, démarrage rapide, récentes) | ☑ | ☐ | — |
-| Progression (courbe et barres) | ☑ | ☐ | ☐ |
-| Admin : stats et sessions (tri, revue, suppression) | ☑ | ☐ | ☐ |
-| Admin : utilisateurs (CRUD, comptage, garde soi-même, promotion et rétrogradation) | ☑ | ☐ | ☐ |
+| Idempotence de la réponse | ☑ | ☑ (envoi bloqué, D-024) | ☐ |
+| Reprise de session | ☑ | ☑ | ☐ |
+| Fin anticipée (`/end`) | ☑ | ☑ (cas limite) | ☐ |
+| Synthèse de fin de session | ☑ | ☑ | ☐ |
+| Résultats (score, critères, détail) | ☑ | ☑ | ☐ |
+| Historique (pagination, Review / Resume) | ☑ | ☑ | ☐ |
+| Dashboard (4 stats, graphique, démarrage rapide, récentes) | ☑ | ☑ | — |
+| Progression (courbe et barres) | ☑ | ☑ | ☐ |
+| Admin : stats et sessions (tri, revue, suppression) | ☑ | ☑ | ☐ |
+| Admin : utilisateurs (CRUD, comptage, garde soi-même, promotion et rétrogradation) | ☑ | ☑ (rôle modifié par le formulaire d'édition, comme le legacy) | ☐ |
 | Choix du fournisseur d'IA (`X-AI-Provider`) | ☑ | (backlog) | ☐ |
 | Santé de l'IA | ☑ | — | ☐ |
 | Benchmark des fournisseurs | ☑ | — | — |
-| Métriques Prometheus et dashboard Grafana | ☑ (Grafana : phase 7) | — | — |
+| Métriques Prometheus et dashboard Grafana | ☑ (Grafana vérifié en phase 7) | — | — |
 
 ---
 
@@ -1042,6 +1053,13 @@ Principe : faire tourner **les deux backends** sur la **même** source de donné
 | 2026-12-06 | D-021 | Toutes les feuilles sont chargées globalement par la SPA. Seul conflit relevé : `.mini-bar` de `session.css`, limité à `.session-mf-shell` (même cascade sur la page de session, aucune fuite ailleurs) ; `:root` déplacé dans `tokens.css` | ✅ Fait |
 | 2026-12-06 | D-022 | Types TypeScript générés avec `--properties-required-by-default` : le backend sérialise toujours tous les champs (null possibles), springdoc ne marque pas les champs des `record` comme requis. La CI vérifie que `schema.d.ts` suit `openapi.yaml` | ✅ Fait |
 | 2026-12-06 | D-023 | nginx : CSP stricte (`'self'` partout, sans `unsafe-inline` ni `data:` pour les polices ; Vite ne met donc jamais les polices en ligne), redirections relatives (`absolute_redirect off`), image non root sur 8080, service worker MSW retiré de l'image | ✅ Fait |
+| 2026-12-06 | D-024 | Session : l'envoi est bloqué pendant l'appel, pendant l'affichage du feedback et pendant les 500 ms avant la question suivante, comme `sendBtn.disabled` dans `session.js` ; Ctrl+Entrée suit la même règle (le legacy ne la bloquait pas, ce qui pouvait renvoyer une réponse sur la question précédente) | ✅ Fait |
+| 2026-12-06 | D-025 | API simulée en mémoire (`web/src/mocks` : utilisateurs, sessions, questions, feedbacks, admin) pour Vitest, Playwright et `npm run dev:mock` ; règles simplifiées et déterministes, contrat identique à `openapi.yaml` | ✅ Fait |
+| 2026-12-06 | D-026 | Chart.js chargé à la demande par `ChartCanvas` (chunk séparé de 216 ko) : le bundle principal passe de 633 à 419 ko | ✅ Fait |
+| 2026-12-06 | D-027 | Éléments cliquables non natifs du legacy (cartes du setup, puces de poste, zone de dépôt, lignes du détail des résultats) : même DOM et mêmes classes, plus `role="button"`, `tabIndex` et activation au clavier. Le lien de tri JSF « User ID » devient un `<button>` (`aria-sort` sur l'en-tête). Confirmations de suppression par `window.confirm`, textes du legacy | ✅ Fait |
+| 2026-12-06 | D-028 | Anneau du minuteur (A16) laissé identique au legacy en attendant les captures comparées ; correction proposée ensuite : `fill: none` et épaisseur de trait | ⏳ À prendre |
+| 2026-12-06 | D-029 | Stack `infra/` : le jeton de `/api/metrics` vient de `METRICS_TOKEN` (écrit dans un fichier au démarrage de Prometheus), donc plus de `metrics_token.txt` à synchroniser ; mot de passe Grafana dans `.env` (`GRAFANA_ADMIN_PASSWORD`, obligatoire) ; plugin `grafana-image-renderer` retiré (inutilisé) ; Prometheus, Grafana et Ollama publiés sur `127.0.0.1` seulement (backend 8080 et web 8081 sur toutes les interfaces, pour Android) ; `AI_PROVIDER` vaut `ollama` par défaut et `ANTHROPIC_API_KEY` devient facultatif (le compose legacy imposait `claude` et la clé) ; volume des modèles Ollama partagé avec le legacy (`interview-ai-ollama-models`), volumes Prometheus et Grafana nouveaux | 🟡 Proposé, à valider |
+| 2026-12-06 | D-030 | `docker-compose.emulator.yml` ajouté (hors §8.2) pour essayer la stack et vérifier Grafana sans compte de service ni base réelle | ✅ Fait |
 
 > Format : une ligne par décision. Statuts : 🟡 proposé, ✅ validé ou fait, ❌ rejeté, ⏳ à prendre.
 
@@ -1056,3 +1074,5 @@ Principe : faire tourner **les deux backends** sur la **même** source de donné
 | 2026-12-06 | 3 | Adaptateurs security (JJWT, BCrypt + SHA-256 legacy), firestore (5 repositories, IT sur émulateur), pdf (PDFBox) et IA (Claude, Ollama, prompts identiques, replis, métriques). Câblage complet `AdapterConfig` / `UseCaseConfig`. 106 tests au vert | Phase 4 : adaptateur REST (24 endpoints, DTO `formatted*`), filtre JWT, admin 403, cookie et en-tête CSRF |
 | 2026-12-06 | 4 | Adaptateur REST : 29 DTO `record` (`formatted*`), 26 opérations (24 legacy + W1 et W2), traduction des erreurs §6.4 par profil, Spring Security sans état (Bearer puis cookie, 401/403 du legacy chemin par chemin, CSRF par en-tête), `/api/metrics`, `/api/benchmark/ai`, `docs/openapi.yaml` figé. Test de bout en bout sur émulateur Firestore et faux Ollama. `mvn verify` : 151 tests au vert | Harnais de parité §9.2 (legacy + WireMock sur le même émulateur, références de phase 0) et recette Android §9.3 ; valider D-015 et D-016 ; puis phase 5 (squelette web) |
 | 2026-12-06 | 5 | Squelette web : Vite 8, React 19, TypeScript strict, ESLint, Prettier, Vitest + MSW, Playwright. Styles du legacy (tokens, `main`, `auth`, `session`) et extraits exacts de Bootstrap 5.3.0 ; client HTTP §7.8, types générés depuis `openapi.yaml`, session courante, gardes, routeur §7.3, layouts, page d'erreur, Login et Register. Dockerfile nginx (CSP stricte) et CI `web.yml`. 19 tests Vitest et 3 E2E au vert | Phase 6 : pages (Dashboard, Setup, Session, Results, History, Progress, Profile, Admin) ; captures comparées quand le legacy tournera |
+| 2026-12-06 | 6 | Pages web : Dashboard (W1, graphique chronologique), Setup (passerelle, CV avec repli, 5 étapes), Session adaptative (minuteur, micro, feedback, reprise, fin), Results (E2 à E4), History paginé, Progress, Profile, Admin Dashboard et Admin Users. API simulée complète (MSW), Chart.js chargé à la demande. 46 tests Vitest et 5 E2E au vert ; bug d'envoi pendant la transition corrigé (D-024) | Captures comparées au legacy (phases 5 et 6), harnais de parité §9.2 et recette Android §9.3 ; décider D-028 ; puis phase 7 (infrastructure) |
+| 2026-12-06 | 7 | `infra/` : `docker-compose.yml` (ollama, ollama-pull, backend 8080, web 8081, prometheus, grafana), `.env.example`, surcharge émulateur Firestore, Prometheus (jeton issu de `METRICS_TOKEN`), Grafana provisionné (dashboard legacy, 3 requêtes JVM adaptées à Micrometer), `HEALTHCHECK` du backend, `infra/README.md`. Stack construite et exécutée avec émulateur et faux Ollama : parcours d'API par nginx, cible Prometheus `up`, 19 requêtes Grafana avec données (par fournisseur, opération, erreurs) | Essai avec le vrai compte de service Firebase ; valider D-029 ; harnais de parité §9.2, recette Android §9.3 et captures comparées (phase 8) |
