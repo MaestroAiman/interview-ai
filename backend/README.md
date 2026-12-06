@@ -10,7 +10,7 @@ Feuille de route, contrat d'API Android à préserver et architecture cible : [`
 |---|---|
 | `interview-domain` | Modèle, politiques métier et exceptions, en Java pur |
 | `interview-application` | Cas d'usage (ports entrants), ports sortants et services, en Java pur |
-| `interview-adapter-*` | Adaptateurs : `security`, `firestore`, `pdf`, `ai` (faits, phase 3) et `rest` (phase 4) |
+| `interview-adapter-*` | Adaptateurs : `security`, `firestore`, `pdf`, `ai` (faits, phase 3) et `rest` (fait, phase 4 ; contrat figé dans `docs/openapi.yaml`) |
 | `interview-bootstrap` | Application Spring Boot : configuration, câblage, tests ArchUnit |
 
 ## Commandes

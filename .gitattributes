@@ -1,2 +1,5 @@
 # Instantanés des prompts legacy : comparés octet par octet par PromptParityTest
 backend/interview-adapter-ai/src/test/resources/legacy-prompts/** text eol=lf
+
+# Contrat OpenAPI figé : comparé par OpenApiContractTest
+backend/docs/openapi.yaml text eol=lf

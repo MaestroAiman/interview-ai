@@ -882,16 +882,20 @@ Principe : faire tourner **les deux backends** sur la **même** source de donné
 
 **Fin de phase** : tous les adaptateurs testés en isolation ; un instantané des prompts identique au legacy.
 
-### Phase 4 : adaptateur REST et sécurité
-- [ ] DTO `record` qui reproduisent §4.2 (dont `formatted*`), mappers.
-- [ ] Les 24 contrôleurs et endpoints, plus W1 et W2.
-- [ ] `RestExceptionHandler` (table §6.4) et messages 400 exacts.
-- [ ] Spring Security : filtre JWT (Bearer, puis cookie), `LegacyAuthErrorResponder`, règles par chemin, cookie posé au login et supprimé au logout, filtre CSRF (ADR-08).
-- [ ] `AiProviderResolver` (`X-AI-Provider`) branché sur toutes les routes d'IA.
-- [ ] Multipart (10 Mo côté serveur, règle des 5 Mo dans le code).
-- [ ] `/api/metrics` (token statique ou JWT ADMIN), `/api/benchmark/ai`.
-- [ ] Génération de `docs/openapi.yaml`.
+### Phase 4 : adaptateur REST et sécurité (code fait, harnais et recette Android à faire)
+- [x] DTO `record` qui reproduisent §4.2 (dont `formatted*`), mappers.
+- [x] Les 24 contrôleurs et endpoints, plus W1 et W2.
+- [x] `RestExceptionHandler` (table §6.4) et messages 400 exacts.
+- [x] Spring Security : filtre JWT (Bearer, puis cookie), `LegacyAuthErrorResponder`, règles par chemin, cookie posé au login et supprimé au logout, filtre CSRF (ADR-08).
+- [x] `AiProviderResolver` (`X-AI-Provider`) branché sur toutes les routes d'IA.
+- [x] Multipart (10 Mo côté serveur, règle des 5 Mo dans le code).
+- [x] `/api/metrics` (token statique ou JWT ADMIN), `/api/benchmark/ai`.
+- [x] Génération de `docs/openapi.yaml`.
 - [ ] **Harnais de parité vert** (§9.2) et **recette Android** (§9.3).
+
+> Tests de la phase : `JsonContractTest` (forme exacte des JSON, `formatted*`, `null` conservés), `ErrorMappingTest` (table §6.4, messages 400), `SecurityTest` (401/403 chemin par chemin, garde-fou « tout endpoint mappé est protégé », cookie, CSRF, métriques) sur MockMvc ; `ApiEndToEndIT` rejoue de bout en bout, sur l'émulateur Firestore et un faux Ollama, le parcours Android (inscription → session adaptative → synthèse → historique → progression), l'analyse de CV, le parcours web par cookie et l'administration avec `/api/metrics` ; `OpenApiContractTest` fige `backend/docs/openapi.yaml`.
+
+> Reste ouvert : le harnais §9.2 a besoin du legacy lancé sur le même émulateur avec un WireMock Ollama (références de phase 0 non capturées) ; la recette §9.3 a besoin d'un appareil ou d'un émulateur Android. Le nouveau backend ne remplace donc pas encore le legacy pour Android.
 
 **Fin de phase** : le nouveau backend remplace le legacy pour Android sans régression, ce qui est le **jalon majeur**.
 
@@ -941,32 +945,34 @@ Principe : faire tourner **les deux backends** sur la **même** source de donné
 
 ### Matrice de parité fonctionnelle
 
+> Colonne Backend : ☑ = implémenté et couvert par les tests du nouveau backend (unitaires, MockMvc, `ApiEndToEndIT`) ; la comparaison avec le legacy (§9.2) reste à faire.
+
 | Fonctionnalité | Backend | Web | Android OK |
 |---|---|---|---|
-| Inscription / connexion / déconnexion | ☐ | ☐ | ☐ |
-| Garde d'authentification et garde admin | ☐ | ☐ | ☐ |
-| Mise à niveau des anciens hash SHA-256 | ☐ | — | ☐ |
-| Profil (lecture, modification du poste visé et du nom) | ☐ | ☐ | ☐ |
+| Inscription / connexion / déconnexion | ☑ | ☐ | ☐ |
+| Garde d'authentification et garde admin | ☑ | ☐ | ☐ |
+| Mise à niveau des anciens hash SHA-256 | ☑ | — | ☐ |
+| Profil (lecture, modification du poste visé et du nom) | ☑ | ☐ | ☐ |
 | Setup manuel (5 étapes, positions rapides, `?type=`) | — | ☐ | — |
-| Analyse de CV (PDF, 5 Mo, erreurs, préremplissage, badges, raisonnement) | ☐ | ☐ | ☐ |
-| Démarrage de session adaptative | ☐ | ☐ | ☐ |
-| Réponse texte et voix, minuteur 60 s, Ctrl+Entrée | ☐ | ☐ | ☐ |
-| Feedback (anneau, barres, commentaire, axes d'amélioration) | ☐ | ☐ | ☐ |
-| Difficulté adaptative et question suivante en parallèle | ☐ | — | ☐ |
-| Idempotence de la réponse | ☐ | ☐ | ☐ |
-| Reprise de session | ☐ | ☐ | ☐ |
-| Fin anticipée (`/end`) | ☐ | ☐ (cas limite) | ☐ |
-| Synthèse de fin de session | ☐ | ☐ | ☐ |
-| Résultats (score, critères, détail) | ☐ | ☐ | ☐ |
-| Historique (pagination, Review / Resume) | ☐ | ☐ | ☐ |
-| Dashboard (4 stats, graphique, démarrage rapide, récentes) | ☐ | ☐ | — |
-| Progression (courbe et barres) | ☐ | ☐ | ☐ |
-| Admin : stats et sessions (tri, revue, suppression) | ☐ | ☐ | ☐ |
-| Admin : utilisateurs (CRUD, comptage, garde soi-même, promotion et rétrogradation) | ☐ | ☐ | ☐ |
-| Choix du fournisseur d'IA (`X-AI-Provider`) | ☐ | (backlog) | ☐ |
-| Santé de l'IA | ☐ | — | ☐ |
-| Benchmark des fournisseurs | ☐ | — | — |
-| Métriques Prometheus et dashboard Grafana | ☐ | — | — |
+| Analyse de CV (PDF, 5 Mo, erreurs, préremplissage, badges, raisonnement) | ☑ | ☐ | ☐ |
+| Démarrage de session adaptative | ☑ | ☐ | ☐ |
+| Réponse texte et voix, minuteur 60 s, Ctrl+Entrée | ☑ | ☐ | ☐ |
+| Feedback (anneau, barres, commentaire, axes d'amélioration) | ☑ | ☐ | ☐ |
+| Difficulté adaptative et question suivante en parallèle | ☑ | — | ☐ |
+| Idempotence de la réponse | ☑ | ☐ | ☐ |
+| Reprise de session | ☑ | ☐ | ☐ |
+| Fin anticipée (`/end`) | ☑ | ☐ (cas limite) | ☐ |
+| Synthèse de fin de session | ☑ | ☐ | ☐ |
+| Résultats (score, critères, détail) | ☑ | ☐ | ☐ |
+| Historique (pagination, Review / Resume) | ☑ | ☐ | ☐ |
+| Dashboard (4 stats, graphique, démarrage rapide, récentes) | ☑ | ☐ | — |
+| Progression (courbe et barres) | ☑ | ☐ | ☐ |
+| Admin : stats et sessions (tri, revue, suppression) | ☑ | ☐ | ☐ |
+| Admin : utilisateurs (CRUD, comptage, garde soi-même, promotion et rétrogradation) | ☑ | ☐ | ☐ |
+| Choix du fournisseur d'IA (`X-AI-Provider`) | ☑ | (backlog) | ☐ |
+| Santé de l'IA | ☑ | — | ☐ |
+| Benchmark des fournisseurs | ☑ | — | — |
+| Métriques Prometheus et dashboard Grafana | ☑ (Grafana : phase 7) | — | — |
 
 ---
 
@@ -1020,6 +1026,12 @@ Principe : faire tourner **les deux backends** sur la **même** source de donné
 | 2026-12-06 | D-010 | Émulateur Firestore : seulement `setEmulatorHost`, jamais `NoCredentials` en plus (le couple casse la connexion gRPC : « First received frame was not SETTINGS ») | ✅ Fait |
 | 2026-12-06 | D-011 | Asymétrie des erreurs IA conservée : Claude propage les erreurs de transport (503) et `analyzeCv` illisible donne 502 ; Ollama absorbe tout et renvoie les replis ; `ping` des deux fournisseurs renvoie `false` sans lever, y compris sans clé Claude | ✅ Fait |
 | 2026-12-06 | D-012 | Prompts générés depuis le legacy et figés par un test de parité sur instantanés (`src/test/resources/legacy-prompts`) | ✅ Fait |
+| 2026-12-06 | D-013 | Erreurs REST : profil d'erreur par endpoint déclaré par annotation `@LegacyErrors`, traduit par un seul `LegacyErrorTranslator` (table §6.4) ; les contrôleurs ne font aucun `try/catch` | ✅ Fait |
+| 2026-12-06 | D-014 | Règles d'accès exactes : seul `/api/session/answer` est protégé sous `/api/session/` et tout chemin inconnu reste public pour répondre 404 comme le legacy (A6), jamais 401 qui déconnecterait Android. Un test vérifie que chaque endpoint mappé est protégé | ✅ Fait |
+| 2026-12-06 | D-015 | `/api/metrics` expose le registre Micrometer : métriques `ai_*` identiques au legacy (noms, labels, buckets), métriques JVM sous les noms Micrometer (`jvm_memory_used_bytes`…) ; panneaux JVM de Grafana adaptés en phase 7. Tomcat écrit `Content-Type` sans espaces (`text/plain;version=0.0.4;charset=utf-8`), sans effet pour Prometheus | 🟡 Proposé, à valider |
+| 2026-12-06 | D-016 | JSON illisible : 400 `{"error":"Malformed JSON request"}` (le legacy répondait une page d'erreur du serveur d'applications) | 🟡 Proposé, à valider |
+| 2026-12-06 | D-017 | springdoc désactivé en production ; `OpenApiContractTest` génère et fige `backend/docs/openapi.yaml` (`-Dopenapi.update=true` pour le régénérer) | ✅ Fait |
+| 2026-12-06 | D-018 | Jeton Bearer prioritaire sur le cookie (ADR-05 ; le legacy lisait d'abord le cookie, sans effet pour Android qui n'en envoie pas). Paramètres d'historique tolérants comme le legacy (`size` hors [1, 100] → 10, `page` négative → 0) | ✅ Fait |
 
 > Format : une ligne par décision. Statuts : 🟡 proposé, ✅ validé ou fait, ❌ rejeté, ⏳ à prendre.
 
@@ -1032,3 +1044,4 @@ Principe : faire tourner **les deux backends** sur la **même** source de donné
 | 2026-12-06 | 0 | Analyse complète du legacy (backend, JSF, JS, CSS) et du client Android ; renommage en `legacy/` ; création de `backend/` et `web/` ; rédaction de ce plan | Valider D-002 à D-005, figer les versions, capturer les références de parité |
 | 2026-12-06 | 1 et 2 | Squelette Maven (8 modules), bootstrap Spring Boot 4.2 avec configuration validée, ArchUnit, Dockerfile et CI. Domaine, 19 ports entrants, ports sortants, 10 services et 54 tests au vert (`mvn verify`) | Phase 3 : adaptateurs security, firestore, pdf et IA, puis `UseCaseConfig` |
 | 2026-12-06 | 3 | Adaptateurs security (JJWT, BCrypt + SHA-256 legacy), firestore (5 repositories, IT sur émulateur), pdf (PDFBox) et IA (Claude, Ollama, prompts identiques, replis, métriques). Câblage complet `AdapterConfig` / `UseCaseConfig`. 106 tests au vert | Phase 4 : adaptateur REST (24 endpoints, DTO `formatted*`), filtre JWT, admin 403, cookie et en-tête CSRF |
+| 2026-12-06 | 4 | Adaptateur REST : 29 DTO `record` (`formatted*`), 26 opérations (24 legacy + W1 et W2), traduction des erreurs §6.4 par profil, Spring Security sans état (Bearer puis cookie, 401/403 du legacy chemin par chemin, CSRF par en-tête), `/api/metrics`, `/api/benchmark/ai`, `docs/openapi.yaml` figé. Test de bout en bout sur émulateur Firestore et faux Ollama. `mvn verify` : 151 tests au vert | Harnais de parité §9.2 (legacy + WireMock sur le même émulateur, références de phase 0) et recette Android §9.3 ; valider D-015 et D-016 ; puis phase 5 (squelette web) |

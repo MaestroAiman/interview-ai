@@ -5,7 +5,9 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 
-@SpringBootApplication(scanBasePackages = "com.pfa.interviewai")
+// Pas d'utilisateur en mémoire : l'authentification passe uniquement par le JWT (SecurityConfig).
+@SpringBootApplication(scanBasePackages = "com.pfa.interviewai",
+        excludeName = "org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration")
 @EnableConfigurationProperties(InterviewProperties.class)
 public class InterviewAiApplication {
 

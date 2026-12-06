@@ -58,3 +58,8 @@ management:
   endpoint:
     health:
       show-details: never
+
+# OpenAPI (ADR-15) : désactivé en production ; OpenApiContractTest l'active pour figer docs/openapi.yaml.
+springdoc:
+  api-docs:
+    enabled: false
