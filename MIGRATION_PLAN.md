@@ -221,6 +221,7 @@ Interface `AIProvider`, implémentée par `ClaudeAIService` (`@Named("claude")`)
 | A12 | Les endpoints Admin renvoient **403** (et non 401) si le jeton est absent ou expiré, ce qui évite la déconnexion automatique côté Android. | **Parité stricte** (403), sinon le comportement de l'app Android change. |
 | A13 | `analyzeCv` côté Claude lève une exception en cas d'échec de parsing (502), alors qu'Ollama renvoie un repli. | Parité. |
 | A14 | Les feedbacks et answers sont renvoyés dans l'ordre Firestore (aléatoire, par id de document). | Parité côté API ; le web trie par `order` de question. |
+| A15 | Une erreur d'IA dans une tâche parallèle du parcours adaptatif (feedback détaillé, question suivante) arrive enveloppée dans une `ExecutionException` et donne **500**, alors que la même erreur en séquentiel donne 503. | Corrigé : l'application déballe la `CompletionException`, donc **503** dans les deux cas (relevé en phase 2). |
 
 ---
 
@@ -831,32 +832,38 @@ Principe : faire tourner **les deux backends** sur la **même** source de donné
 
 > Ordre recommandé : le backend d'abord (contrat Android verrouillé par les tests), puis le web. Les phases 5 et 6 peuvent démarrer **en parallèle** de la phase 4, dès que les DTO et l'OpenAPI sont figés, en développant le web contre MSW.
 
-### Phase 0 : préparation ✅ (en cours)
+### Phase 0 : préparation (en cours : références de parité)
 - [x] Renommer `backend/` en `legacy/` (`git mv`, secrets locaux déplacés avec).
 - [x] Créer `backend/` et `web/`.
 - [x] Rédiger ce plan.
-- [ ] Figer les versions (Spring Boot, firebase-admin, JJWT, PDFBox, React, Vite…) dans le §13.
-- [ ] Mettre à jour le `README.md` racine (chemins `legacy/`, statut de la migration).
+- [x] Figer les versions du backend dans le §13 (D-006). Celles du web le seront en phase 5.
+- [x] Mettre à jour le `README.md` racine (chemins `legacy/`, statut de la migration).
 - [ ] Rendre le legacy lançable contre l'émulateur Firestore et le faux Ollama (WireMock), puis **capturer les réponses de référence** du harnais (§9.2).
 - [ ] Capturer les **références visuelles** des 12 écrans legacy et mesurer les styles calculés de Bootstrap (§7.6).
 
 **Fin de phase** : références JSON et visuelles versionnées ; versions figées.
 
-### Phase 1 : squelette backend
-- [ ] POM parent et 8 modules, plugins (compiler 21, surefire, failsafe, jacoco, spotless).
-- [ ] `InterviewAiApplication` (bootstrap), `application.yml` (§6.8), `@ConfigurationProperties` validées, échec rapide si `JWT_SECRET` ou `METRICS_TOKEN` manquent.
-- [ ] Tests ArchUnit (§6.1).
-- [ ] Dockerfile backend, workflow CI `backend.yml`.
-- [ ] Actuator health opérationnel sur `/interview-ai/actuator/health`.
+### Phase 1 : squelette backend ✅
+- [x] POM parent et 8 modules, plugins compiler 21, surefire et jacoco. Failsafe et Spotless : ajoutés en phase 3, avec les premiers tests d'intégration.
+- [x] `InterviewAiApplication` (bootstrap), `application.yml` (§6.8), `InterviewProperties` validée : le démarrage échoue si `JWT_SECRET` ou `METRICS_TOKEN` manquent (testé).
+- [x] Tests ArchUnit (§6.1) : 5 règles, dont l'absence de Spring, Jackson, Firestore, JJWT et PDFBox dans le domaine et l'application.
+- [x] Dockerfile backend (multi-étapes, utilisateur non root), workflow CI `.github/workflows/backend.yml`.
+- [x] Actuator health opérationnel sur `/interview-ai/actuator/health` (test de démarrage sur port aléatoire).
+
+> Le câblage des services (`UseCaseConfig`) attend les adaptateurs de la phase 3 : sans implémentation des ports, le contexte Spring ne démarrerait pas.
 
 **Fin de phase** : `mvn verify` passe ; l'image démarre ; la CI est verte.
 
-### Phase 2 : domaine et application
-- [ ] Modèle de domaine, enums (libellés, icônes, descriptions), exceptions (messages exacts).
-- [ ] Politiques : difficulté adaptative, scoring, statistiques du dashboard, format des scores.
-- [ ] Ports entrants et sortants (§6.3).
-- [ ] Services de cas d'usage : authentification, profil, sessions adaptatives (avec exécuteur parallèle), session classique, historique, CV, santé, administration, benchmark, dashboard web, progression.
-- [ ] Fakes en mémoire et tests unitaires (§9.1).
+### Phase 2 : domaine et application ✅
+- [x] Modèle de domaine en `record` immuables, enums (libellés, icônes, descriptions), exceptions (messages exacts).
+- [x] Politiques : difficulté adaptative, scoring, statistiques du dashboard (fuseau fourni, A8 ; ordre chronologique, E5), format des scores.
+- [x] Ports entrants (19 cas d'usage) et sortants (§6.3).
+- [x] Services de cas d'usage : authentification, profil, sessions adaptatives (avec exécuteur parallèle), session classique (contrôle de propriété, A1), historique, CV, santé, administration, benchmark, dashboard web, progression.
+- [x] Fakes en mémoire et tests unitaires (§9.1) : 46 tests sans infrastructure.
+
+> Couverture JaCoCo (lignes) : application 96 %, domaine 56 %. Le chiffre du domaine ne compte que ses propres tests : les méthodes `with…` et les fabriques de `Feedback` sont exercées par les tests de l'application. À relever par des tests directs ou un rapport agrégé (`jacoco:report-aggregate`) en phase 3.
+
+> Restent à l'adaptateur REST, pour la parité : A10 (`UserNotFoundException` sur `PUT /admin/users/{id}` traduite en 500) et le message « User not found » sans id sur `/profile`.
 
 **Fin de phase** : couverture au-dessus de 80 % ; tous les scénarios métier de §3.3 testés sans infrastructure.
 
@@ -999,7 +1006,10 @@ Principe : faire tourner **les deux backends** sur la **même** source de donné
 | 2026-12-06 | D-003 | Parité stricte du contrat Android, ajouts uniquement (P1) | 🟡 Proposé, à valider |
 | 2026-12-06 | D-004 | Le web passe au parcours adaptatif (ADR-12, E1) | 🟡 Proposé, à valider |
 | 2026-12-06 | D-005 | Écarts E1 à E10 (§7.10) | 🟡 Proposé, à valider |
-| — | D-006 | Versions figées (Spring Boot, React…) | ⏳ Phase 0 |
+| 2026-12-06 | D-006 | Versions du backend figées : Java 21 (Temurin 21.0.11), Maven 3.9.14, Spring Boot 4.2.0 (Jackson 3), firebase-admin 9.12.0, JJWT 0.13.0, PDFBox 3.0.8, springdoc 3.2.1, ArchUnit 1.5.1, JaCoCo 0.8.16. Web : en phase 5 | ✅ Fait (backend) |
+| 2026-12-06 | D-007 | Le domaine et l'application n'utilisent aucun framework (ni Spring ni Lombok) ; les services sont déclarés en `@Bean` dans le bootstrap. Vérifié par ArchUnit | ✅ Fait |
+| 2026-12-06 | D-008 | A15 corrigé : une erreur d'IA donne 503 aussi depuis les tâches parallèles | ✅ Fait |
+| 2026-12-06 | D-009 | Rôle inconnu à la création d'un compte admin ramené à `USER` (le legacy stockait la valeur en majuscules telle quelle) | 🟡 Proposé, à valider |
 
 > Format : une ligne par décision. Statuts : 🟡 proposé, ✅ validé ou fait, ❌ rejeté, ⏳ à prendre.
 
@@ -1010,3 +1020,4 @@ Principe : faire tourner **les deux backends** sur la **même** source de donné
 | Date | Phase | Fait | Prochaine étape |
 |---|---|---|---|
 | 2026-12-06 | 0 | Analyse complète du legacy (backend, JSF, JS, CSS) et du client Android ; renommage en `legacy/` ; création de `backend/` et `web/` ; rédaction de ce plan | Valider D-002 à D-005, figer les versions, capturer les références de parité |
+| 2026-12-06 | 1 et 2 | Squelette Maven (8 modules), bootstrap Spring Boot 4.2 avec configuration validée, ArchUnit, Dockerfile et CI. Domaine, 19 ports entrants, ports sortants, 10 services et 54 tests au vert (`mvn verify`) | Phase 3 : adaptateurs security, firestore, pdf et IA, puis `UseCaseConfig` |
