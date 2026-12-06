@@ -110,6 +110,7 @@ const wanted = new Set([
   '.ms-1',
   '.ms-2',
   '.ms-3',
+  '.me-2',
   '.p-3',
   '.p-4',
   '.px-4',
@@ -121,6 +122,9 @@ const wanted = new Set([
   '.spinner-border-sm',
   '.btn-sm',
   '.badge',
+  // Ajout du nouveau web : en-têtes de colonnes vides rendus lisibles par les lecteurs d'écran.
+  '.visually-hidden',
+  '.visually-hidden:not(caption)',
 ]);
 
 function pick(list) {

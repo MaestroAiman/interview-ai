@@ -2,7 +2,7 @@
 
 Nouveau frontend d'InterviewAI. Il remplace les vues JSF de [`../legacy`](../legacy) et reprend le même design system. Feuille de route, design system et spécifications des pages : [`../MIGRATION_PLAN.md`](../MIGRATION_PLAN.md) (§7, phases 5 et 6).
 
-État : **phase 5 faite** (coquille navigable : layout, routes, gardes, connexion et inscription). Les autres pages arrivent en phase 6 ; elles affichent pour l'instant un emplacement.
+État : **phases 5 et 6 faites**. Toutes les pages du legacy sont portées (dashboard, setup, session adaptative, résultats, historique, progression, profil, administration). Reste à comparer les captures avec le legacy (phase 8).
 
 ## Démarrer
 
@@ -14,7 +14,7 @@ npm run dev        # http://localhost:5173, API relayée vers http://localhost:8
 npm run dev:mock   # sans backend : API simulée dans le navigateur par MSW
 ```
 
-Comptes du mode `dev:mock` : `ana@example.com` (USER) et `admin@example.com` (ADMIN), mot de passe `password`.
+Comptes du mode `dev:mock` : `ana@example.com` (USER, deux sessions terminées) et `admin@example.com` (ADMIN), mot de passe `password`. L'API simulée garde son état en mémoire : un rechargement de la page la remet à zéro (et déconnecte).
 
 `BACKEND_URL` change la cible du proxy (`BACKEND_URL=http://localhost:8090 npm run dev`).
 
@@ -34,6 +34,10 @@ Comptes du mode `dev:mock` : `ana@example.com` (USER) et `admin@example.com` (AD
 - `src/auth` : session courante (`useCurrentUser`, requête `['me']` sur `GET /api/profile`), intercepteur 401, gardes `RequireAuth`, `RequireAdmin`, `RedirectIfAuthenticated`, déconnexion.
 - `src/components/layout` : `AppLayout`, `Sidebar` et `Topbar` (copies des templates JSF), `AuthLayout`.
 - `src/styles` : `tokens.css` (`:root` du legacy), `reboot.css` et `utilities.css` (extraits de Bootstrap 5.3.0 par `scripts/extract-bootstrap.mjs`, seules les classes utilisées), `main.css`, `auth.css` et `session.css` copiés du legacy (adaptations regroupées en fin de `main.css`).
+- `src/features/<page>` : une page par dossier (`dashboard`, `setup`, `session`, `results`, `history`, `progress`, `profile`, `admin`, `auth`), avec ses hooks et sa logique pure (`setupReducer.ts`, `sessionState.ts`, `breakdown.ts`).
+- `src/components/ui` et `src/components/charts` : briques partagées (badges, barres de critères, état vide, erreurs de requête) et `ChartCanvas` (Chart.js chargé à la demande, configurations du legacy dans `configs.ts`).
+- `src/lib` : libellés des enums, formats (scores, dates `en-GB`), règle E2 du 3e critère, activation clavier des éléments cliquables non natifs.
+- `src/mocks` : API simulée en mémoire (utilisateurs, sessions, questions, feedbacks, admin) pour les tests et `dev:mock`.
 - `src/router.tsx` : routes de §7.3 et titres d'onglet repris des vues JSF.
 
 ## Image Docker

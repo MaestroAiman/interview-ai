@@ -17,7 +17,7 @@ describe('gardes et routage (§7.3)', () => {
   it('redirige / vers /dashboard et /login vers /dashboard une fois connecté', async () => {
     signedInAs('ana@example.com');
     const { router } = renderApp('/');
-    expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Good day, Ana Martin' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/dashboard');
 
     await router.navigate('/login');
@@ -33,7 +33,7 @@ describe('gardes et routage (§7.3)', () => {
   it('ouvre les pages admin à un admin', async () => {
     signedInAs('admin@example.com');
     renderApp('/admin/users');
-    expect(await screen.findByRole('heading', { name: 'Users' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'User Management' })).toBeInTheDocument();
     expect(document.title).toBe('Admin — Users — InterviewAI');
   });
 
@@ -48,7 +48,7 @@ describe('gardes et routage (§7.3)', () => {
   it('renvoie vers /login quand une requête authentifiée reçoit 401 (session expirée)', async () => {
     signedInAs('ana@example.com');
     const { router } = renderApp('/dashboard');
-    await screen.findByRole('heading', { name: 'Dashboard' });
+    await screen.findByRole('heading', { name: 'Good day, Ana Martin' });
 
     // Le cookie expire côté serveur : la prochaine requête authentifiée reçoit 401.
     server.use(http.get('/interview-ai/api/history', () => new HttpResponse(null, { status: 401 })));
@@ -93,7 +93,7 @@ describe('authentification (§7.4)', () => {
     await user.type(screen.getByLabelText('Password'), 'password');
     await user.click(screen.getByRole('button', { name: 'Sign In' }));
 
-    expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Good day, Ana Martin' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/dashboard');
 
     await user.click(screen.getByRole('button', { name: 'Logout' }));

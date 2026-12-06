@@ -26,6 +26,10 @@ export default tseslint.config(
   },
   {
     files: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'src/mocks/**', 'e2e/**'],
-    rules: { 'react-refresh/only-export-components': 'off' },
+    rules: {
+      'react-refresh/only-export-components': 'off',
+      // Dans les tests, un élément absent fait de toute façon échouer l'assertion suivante.
+      '@typescript-eslint/no-non-null-assertion': 'off',
+    },
   },
 );

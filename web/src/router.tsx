@@ -1,17 +1,27 @@
+import type { ReactNode } from 'react';
 import { Navigate, type RouteObject } from 'react-router';
 import { RedirectIfAuthenticated, RequireAdmin, RequireAuth } from './auth/guards';
 import { AppLayout } from './components/layout/AppLayout';
 import { AuthLayout } from './components/layout/AuthLayout';
 import { LoginPage } from './features/auth/LoginPage';
 import { RegisterPage } from './features/auth/RegisterPage';
+import { AdminDashboardPage } from './features/admin/AdminDashboardPage';
+import { AdminUsersPage } from './features/admin/AdminUsersPage';
+import { DashboardPage } from './features/dashboard/DashboardPage';
+import { HistoryPage } from './features/history/HistoryPage';
+import { ProfilePage } from './features/profile/ProfilePage';
+import { ProgressPage } from './features/progress/ProgressPage';
+import { ResultsPage } from './features/results/ResultsPage';
+import { SessionPage } from './features/session/SessionPage';
+import { SetupPage } from './features/setup/SetupPage';
 import { ErrorPage } from './pages/ErrorPage';
-import { PendingPage } from './pages/PendingPage';
 
-const page = (path: string, title: string, heading: string): RouteObject => ({
+const page = (path: string, title: string, element: ReactNode): RouteObject => ({
   path,
-  handle: { title: `${title} — InterviewAI` },
-  element: <PendingPage title={heading} />,
+  handle: { title },
+  element,
 });
+const app = (title: string) => `${title} — InterviewAI`;
 
 /** Routes de la SPA (§7.3) ; titres d'onglet repris des vues JSF. */
 export const routes: RouteObject[] = [
@@ -35,18 +45,18 @@ export const routes: RouteObject[] = [
           {
             element: <AppLayout />,
             children: [
-              page('/dashboard', 'Dashboard', 'Dashboard'),
-              page('/setup', 'Setup Interview', 'Setup Interview'),
-              page('/session/:sessionId', 'Interview Session', 'Interview Session'),
-              page('/results/:sessionId', 'Results', 'Results'),
-              page('/history', 'History', 'History'),
-              page('/progress', 'Progress', 'Progress'),
-              page('/profile', 'Profile', 'Profile'),
+              page('/dashboard', app('Dashboard'), <DashboardPage />),
+              page('/setup', app('Setup Interview'), <SetupPage />),
+              page('/session/:sessionId', app('Interview Session'), <SessionPage />),
+              page('/results/:sessionId', app('Results'), <ResultsPage />),
+              page('/history', app('History'), <HistoryPage />),
+              page('/progress', app('Progress'), <ProgressPage />),
+              page('/profile', app('Profile'), <ProfilePage />),
               {
                 element: <RequireAdmin />,
                 children: [
-                  page('/admin/dashboard', 'Admin Dashboard', 'Admin Dashboard'),
-                  page('/admin/users', 'Admin — Users', 'Users'),
+                  page('/admin/dashboard', app('Admin Dashboard'), <AdminDashboardPage />),
+                  page('/admin/users', app('Admin — Users'), <AdminUsersPage />),
                 ],
               },
             ],

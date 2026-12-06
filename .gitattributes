@@ -3,3 +3,6 @@ backend/interview-adapter-ai/src/test/resources/legacy-prompts/** text eol=lf
 
 # Contrat OpenAPI figé : comparé par OpenApiContractTest
 backend/docs/openapi.yaml text eol=lf
+
+# Web : Prettier impose LF ; sans cela, autocrlf sous Windows ferait échouer format:check
+web/** text=auto eol=lf
