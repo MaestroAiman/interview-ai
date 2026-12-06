@@ -6,3 +6,6 @@ backend/docs/openapi.yaml text eol=lf
 
 # Web : Prettier impose LF ; sans cela, autocrlf sous Windows ferait échouer format:check
 web/** text=auto eol=lf
+
+# Infra : montée dans des conteneurs Linux (.env.example copié en .env, YAML, JSON Grafana)
+infra/** text=auto eol=lf

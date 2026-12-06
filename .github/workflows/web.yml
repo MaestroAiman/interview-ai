@@ -25,6 +25,8 @@ jobs:
       - run: npm ci
       - name: Types d'API à jour avec backend/docs/openapi.yaml
         run: npm run api:types && git diff --exit-code src/api/schema.d.ts
+      - name: Dépendances de production sans vulnérabilité connue (HIGH ou plus)
+        run: npm audit --omit=dev --audit-level=high
       - run: npm run lint
       - run: npm run format:check
       - run: npm run typecheck
