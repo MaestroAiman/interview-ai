@@ -899,18 +899,23 @@ Principe : faire tourner **les deux backends** sur la **même** source de donné
 
 **Fin de phase** : le nouveau backend remplace le legacy pour Android sans régression, ce qui est le **jalon majeur**.
 
-### Phase 5 : squelette web
-- [ ] Vite, React, TypeScript strict, ESLint, Prettier, Vitest, Playwright, MSW.
-- [ ] Polices `@fontsource`, `bootstrap-icons`, logos copiés.
-- [ ] `styles/` : tokens, reboot, utilities (§7.6), `main`, `auth` et `session` copiés.
-- [ ] Client HTTP (§7.8), types d'API, TanStack Query, `AuthProvider`, gardes, routeur (§7.3).
-- [ ] `AppLayout` (sidebar, topbar, lien actif, section admin), `AuthLayout`, `ErrorPage`.
-- [ ] Proxy Vite, Dockerfile, `nginx.conf`, CI `web.yml`.
+### Phase 5 : squelette web ✅ (sauf captures comparées au legacy)
+- [x] Vite, React, TypeScript strict, ESLint, Prettier, Vitest, Playwright, MSW.
+- [x] Polices `@fontsource`, `bootstrap-icons`, logos copiés.
+- [x] `styles/` : tokens, reboot, utilities (§7.6), `main`, `auth` et `session` copiés.
+- [x] Client HTTP (§7.8), types d'API, TanStack Query, `AuthProvider`, gardes, routeur (§7.3).
+- [x] `AppLayout` (sidebar, topbar, lien actif, section admin), `AuthLayout`, `ErrorPage`.
+- [x] Proxy Vite, Dockerfile, `nginx.conf`, CI `web.yml`.
+- [ ] Captures du layout comparées au legacy (il faut le legacy lancé : références de phase 0).
+
+> Tests : 19 Vitest (client HTTP, gardes, layout, connexion, inscription, déconnexion, 401 global) et 3 Playwright sur l'API simulée (`npm run dev:mock`), dont un contrôle des styles calculés (polices, couleurs, largeur de la sidebar). L'image nginx a été vérifiée : repli SPA, redirections `*.xhtml`, en-têtes de cache et de sécurité, aucune violation de la CSP.
+
+> Les pages de la phase 6 sont des emplacements (`PendingPage`) branchés sur leurs routes et leurs titres d'onglet. Login et Register sont déjà portés, car la coquille ne se visite pas sans eux.
 
 **Fin de phase** : coquille navigable ; captures du layout conformes au legacy.
 
 ### Phase 6 : pages web
-- [ ] Login, Register.
+- [x] Login, Register (faits en phase 5).
 - [ ] Dashboard (W1, graphique et onglets, démarrage rapide, sessions récentes).
 - [ ] Setup (passerelle, CV, 5 étapes, lancement).
 - [ ] **Session** (minuteur, focus, micro, panneau de feedback, reprise, enchaînement, fin).
@@ -1032,6 +1037,11 @@ Principe : faire tourner **les deux backends** sur la **même** source de donné
 | 2026-12-06 | D-016 | JSON illisible : 400 `{"error":"Malformed JSON request"}` (le legacy répondait une page d'erreur du serveur d'applications) | 🟡 Proposé, à valider |
 | 2026-12-06 | D-017 | springdoc désactivé en production ; `OpenApiContractTest` génère et fige `backend/docs/openapi.yaml` (`-Dopenapi.update=true` pour le régénérer) | ✅ Fait |
 | 2026-12-06 | D-018 | Jeton Bearer prioritaire sur le cookie (ADR-05 ; le legacy lisait d'abord le cookie, sans effet pour Android qui n'en envoie pas). Paramètres d'historique tolérants comme le legacy (`size` hors [1, 100] → 10, `page` négative → 0) | ✅ Fait |
+| 2026-12-06 | D-019 | Versions du web figées (`--save-exact`) : Node 22, React 19.3.1, React Router 8.5.3, TanStack Query 5.108.6, Vite 8.4.1, TypeScript **5.9.3** (la 7 n'est pas encore prise en charge par openapi-typescript ni typescript-eslint), ESLint **9.39** (jsx-a11y ne prend pas en charge la 10), Vitest 5.1.2, MSW 3.0.9, Playwright 1.65.2, chart.js 4.6.3, bootstrap-icons 1.13.2, `@fontsource` 5.3.1 | ✅ Fait |
+| 2026-12-06 | D-020 | `reboot.css` et `utilities.css` extraits mécaniquement de Bootstrap 5.3.0, la version du legacy (`web/scripts/extract-bootstrap.mjs`, variables `--bs-*` résolues), plutôt que mesurés avec `getComputedStyle` ; la mesure sur le legacy reste le contrôle final (captures, phase 8) | ✅ Fait |
+| 2026-12-06 | D-021 | Toutes les feuilles sont chargées globalement par la SPA. Seul conflit relevé : `.mini-bar` de `session.css`, limité à `.session-mf-shell` (même cascade sur la page de session, aucune fuite ailleurs) ; `:root` déplacé dans `tokens.css` | ✅ Fait |
+| 2026-12-06 | D-022 | Types TypeScript générés avec `--properties-required-by-default` : le backend sérialise toujours tous les champs (null possibles), springdoc ne marque pas les champs des `record` comme requis. La CI vérifie que `schema.d.ts` suit `openapi.yaml` | ✅ Fait |
+| 2026-12-06 | D-023 | nginx : CSP stricte (`'self'` partout, sans `unsafe-inline` ni `data:` pour les polices ; Vite ne met donc jamais les polices en ligne), redirections relatives (`absolute_redirect off`), image non root sur 8080, service worker MSW retiré de l'image | ✅ Fait |
 
 > Format : une ligne par décision. Statuts : 🟡 proposé, ✅ validé ou fait, ❌ rejeté, ⏳ à prendre.
 
@@ -1045,3 +1055,4 @@ Principe : faire tourner **les deux backends** sur la **même** source de donné
 | 2026-12-06 | 1 et 2 | Squelette Maven (8 modules), bootstrap Spring Boot 4.2 avec configuration validée, ArchUnit, Dockerfile et CI. Domaine, 19 ports entrants, ports sortants, 10 services et 54 tests au vert (`mvn verify`) | Phase 3 : adaptateurs security, firestore, pdf et IA, puis `UseCaseConfig` |
 | 2026-12-06 | 3 | Adaptateurs security (JJWT, BCrypt + SHA-256 legacy), firestore (5 repositories, IT sur émulateur), pdf (PDFBox) et IA (Claude, Ollama, prompts identiques, replis, métriques). Câblage complet `AdapterConfig` / `UseCaseConfig`. 106 tests au vert | Phase 4 : adaptateur REST (24 endpoints, DTO `formatted*`), filtre JWT, admin 403, cookie et en-tête CSRF |
 | 2026-12-06 | 4 | Adaptateur REST : 29 DTO `record` (`formatted*`), 26 opérations (24 legacy + W1 et W2), traduction des erreurs §6.4 par profil, Spring Security sans état (Bearer puis cookie, 401/403 du legacy chemin par chemin, CSRF par en-tête), `/api/metrics`, `/api/benchmark/ai`, `docs/openapi.yaml` figé. Test de bout en bout sur émulateur Firestore et faux Ollama. `mvn verify` : 151 tests au vert | Harnais de parité §9.2 (legacy + WireMock sur le même émulateur, références de phase 0) et recette Android §9.3 ; valider D-015 et D-016 ; puis phase 5 (squelette web) |
+| 2026-12-06 | 5 | Squelette web : Vite 8, React 19, TypeScript strict, ESLint, Prettier, Vitest + MSW, Playwright. Styles du legacy (tokens, `main`, `auth`, `session`) et extraits exacts de Bootstrap 5.3.0 ; client HTTP §7.8, types générés depuis `openapi.yaml`, session courante, gardes, routeur §7.3, layouts, page d'erreur, Login et Register. Dockerfile nginx (CSP stricte) et CI `web.yml`. 19 tests Vitest et 3 E2E au vert | Phase 6 : pages (Dashboard, Setup, Session, Results, History, Progress, Profile, Admin) ; captures comparées quand le legacy tournera |

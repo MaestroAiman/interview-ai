@@ -1,0 +1,28 @@
+/* Design tokens : copie exacte du :root de legacy/src/main/webapp/resources/css/main.css (§7.5). */
+
+:root {
+  --deep-navy:      #0A0E1A;
+  --navy-card:      #111827;
+  --navy-border:    #1F2937;
+  --electric-blue:  #3B82F6;
+  --blue-light:     #60A5FA;
+  --emerald:        #10B981;
+  --amber:          #F59E0B;
+  --rose:           #F43F5E;
+  --text-primary:   #F1F5F9;
+  --text-secondary: #94A3B8;
+  --text-tertiary:  #64748B;
+  --text-muted:     #475569;
+  --surface:        #1E293B;
+  --font-display:   'Outfit', sans-serif;
+  --font-body:      'DM Sans', sans-serif;
+  --font-mono:      'JetBrains Mono', monospace;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --shadow-card: 0 4px 24px rgba(0,0,0,0.4);
+  --shadow-glow: 0 0 24px rgba(59,130,246,0.25);
+  --glass-bg:     rgba(10,14,26,.5);
+  --glass-border: rgba(255,255,255,.06);
+  --glass-blur:   24px;
+}
