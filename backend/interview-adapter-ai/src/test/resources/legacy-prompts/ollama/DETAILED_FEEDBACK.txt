@@ -1,0 +1,17 @@
+Generate specific, constructive interview feedback based strictly on the actual answer provided.
+Question: %s
+Candidate's answer: %s
+Scores: Relevance %.0f/100, Clarity %.0f/100, Depth %.0f/100, Vocabulary %.0f/100, Examples %.0f/100
+
+Base your feedback ONLY on the candidate's actual answer above — not on generic interview advice.
+If the answer was weak or empty, be honest about it. If it was strong, acknowledge specifically what made it strong.
+
+Respond ONLY with a JSON object in exactly this format (replace ALL placeholder values with your real feedback):
+{
+  "positive_points": "<2-3 sentences specifically about what this candidate did well in their actual answer, or 'No significant strengths were demonstrated in this answer' if the answer was poor>",
+  "improvement_points": "<2-3 sentences on what was specifically lacking or unclear in this answer>",
+  "concrete_advice": "<1-2 actionable steps this specific candidate should practice based on their weaknesses>",
+  "example_answer": "<a model answer in 3-4 sentences for this specific question>",
+  "next_difficulty": "<easier if Depth or Relevance score below 40, harder if both above 75, same otherwise>"
+}
+The "next_difficulty" field must be exactly one of: easier, same, harder.

@@ -1,0 +1,19 @@
+Evaluate the following interview answer across 5 dimensions.
+Question category: %s
+Question: %s
+Candidate answer: %s
+
+Score each dimension from 0 to 100 (integers). Return ONLY this JSON:
+{
+  "scores": {
+    "relevance": <0-100>,
+    "clarity": <0-100>,
+    "depth": <0-100>,
+    "vocabulary": <0-100>,
+    "examples": <0-100>
+  },
+  "global_score": <0-100, weighted average: relevance 25%% + clarity 20%% + depth 25%% + vocabulary 15%% + examples 15%%>,
+  "level_assessment": "junior|mid|senior",
+  "key_strengths": ["strength1", "strength2"],
+  "critical_gaps": ["gap1", "gap2"]
+}

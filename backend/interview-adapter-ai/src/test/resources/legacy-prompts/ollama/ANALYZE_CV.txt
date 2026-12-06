@@ -1,0 +1,14 @@
+You are an expert recruiter. Analyze the following CV and recommend the most appropriate interview configuration.
+
+CV TEXT:
+%s
+
+Respond ONLY with a JSON object in exactly this format (replace example values with your real analysis of the CV above):
+{
+  "type": "TECHNICAL",
+  "position": "Senior Software Engineer",
+  "difficulty": "SENIOR",
+  "reasoning": "The CV shows 8+ years of backend engineering with leadership of distributed systems projects, indicating a senior technical role."
+}
+The "type" field must be exactly one of: TECHNICAL, HR, DOMAIN.
+The "difficulty" field must be exactly one of: JUNIOR, MID, SENIOR.

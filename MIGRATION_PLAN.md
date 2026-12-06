@@ -844,7 +844,7 @@ Principe : faire tourner **les deux backends** sur la **même** source de donné
 **Fin de phase** : références JSON et visuelles versionnées ; versions figées.
 
 ### Phase 1 : squelette backend ✅
-- [x] POM parent et 8 modules, plugins compiler 21, surefire et jacoco. Failsafe et Spotless : ajoutés en phase 3, avec les premiers tests d'intégration.
+- [x] POM parent et 8 modules, plugins compiler 21, surefire et jacoco. Failsafe ajouté en phase 3 avec les premiers tests d'intégration (`*IT`) ; Spotless reporté (pas de formateur imposé pour l'instant).
 - [x] `InterviewAiApplication` (bootstrap), `application.yml` (§6.8), `InterviewProperties` validée : le démarrage échoue si `JWT_SECRET` ou `METRICS_TOKEN` manquent (testé).
 - [x] Tests ArchUnit (§6.1) : 5 règles, dont l'absence de Spring, Jackson, Firestore, JJWT et PDFBox dans le domaine et l'application.
 - [x] Dockerfile backend (multi-étapes, utilisateur non root), workflow CI `.github/workflows/backend.yml`.
@@ -867,11 +867,18 @@ Principe : faire tourner **les deux backends** sur la **même** source de donné
 
 **Fin de phase** : couverture au-dessus de 80 % ; tous les scénarios métier de §3.3 testés sans infrastructure.
 
-### Phase 3 : adaptateurs sortants
-- [ ] **Security** : JJWT (claims, durée de vie, algorithme dérivé de la clé), BCrypt(12) avec ancien SHA-256.
-- [ ] **Firestore** : config des identifiants et de l'émulateur, 5 repositories, mappers aux noms exacts, valeurs par défaut, tests sur émulateur.
-- [ ] **PDF** : extracteur PDFBox, fixtures.
-- [ ] **IA** : clients HTTP Claude et Ollama, prompts copiés **mot pour mot**, parsing, replis, asymétrie des erreurs, registre et repli de fournisseur, métriques Micrometer (noms et buckets legacy), tests WireMock.
+### Phase 3 : adaptateurs sortants ✅
+- [x] **Security** : JJWT (claims, durée de vie, algorithme dérivé de la clé), BCrypt(12) avec ancien SHA-256.
+- [x] **Firestore** : config des identifiants et de l'émulateur, 5 repositories, mappers aux noms exacts, valeurs par défaut, tests sur émulateur.
+- [x] **PDF** : extracteur PDFBox, fixtures.
+- [ ] **IA** : clients HTTP Claude et Ollama, prompts copiés **mot pour mot**, parsing, replis, asymétrie des erreurs, registre et repli de fournisseur, métriques Micrometer (noms et buckets legacy), tests sur faux serveur HTTP (JDK `HttpServer`, sans WireMock).
+- [x] `AdapterConfig` et `UseCaseConfig` : tous les ports et les 10 services câblés en `@Bean` ; exécuteur `aiTaskExecutor` (threads démons) ; test de démarrage `everyUseCaseIsWired`.
+
+> Couverture JaCoCo (instructions / branches) : domaine 96 % / 88 % (tests directs ajoutés, `ModelTest`), application 95 % / 77 %, security 96 % / 78 %, firestore 97 % / 74 % (avec l'IT sur émulateur), pdf 100 %, IA 93 % / 73 %. 106 tests, 0 échec.
+
+> Firestore : `FIRESTORE_EMULATOR_HOST` (ou `interview.firebase.emulator-host`) bascule sur l'émulateur. `FirestoreRepositoriesIT` utilise cette variable si elle est définie, sinon Testcontainers (image `google-cloud-cli:emulators`), et se désactive sans Docker.
+
+> Pour la phase 4 (`/api/metrics`) : les métriques JVM de Micrometer ne portent pas les mêmes noms que les métriques `hotspot` du legacy. Seules les métriques `ai.*` sont garanties identiques ; décider si `/api/metrics` doit renommer ou documenter l'écart.
 
 **Fin de phase** : tous les adaptateurs testés en isolation ; un instantané des prompts identique au legacy.
 
@@ -1010,6 +1017,9 @@ Principe : faire tourner **les deux backends** sur la **même** source de donné
 | 2026-12-06 | D-007 | Le domaine et l'application n'utilisent aucun framework (ni Spring ni Lombok) ; les services sont déclarés en `@Bean` dans le bootstrap. Vérifié par ArchUnit | ✅ Fait |
 | 2026-12-06 | D-008 | A15 corrigé : une erreur d'IA donne 503 aussi depuis les tâches parallèles | ✅ Fait |
 | 2026-12-06 | D-009 | Rôle inconnu à la création d'un compte admin ramené à `USER` (le legacy stockait la valeur en majuscules telle quelle) | 🟡 Proposé, à valider |
+| 2026-12-06 | D-010 | Émulateur Firestore : seulement `setEmulatorHost`, jamais `NoCredentials` en plus (le couple casse la connexion gRPC : « First received frame was not SETTINGS ») | ✅ Fait |
+| 2026-12-06 | D-011 | Asymétrie des erreurs IA conservée : Claude propage les erreurs de transport (503) et `analyzeCv` illisible donne 502 ; Ollama absorbe tout et renvoie les replis ; `ping` des deux fournisseurs renvoie `false` sans lever, y compris sans clé Claude | ✅ Fait |
+| 2026-12-06 | D-012 | Prompts générés depuis le legacy et figés par un test de parité sur instantanés (`src/test/resources/legacy-prompts`) | ✅ Fait |
 
 > Format : une ligne par décision. Statuts : 🟡 proposé, ✅ validé ou fait, ❌ rejeté, ⏳ à prendre.
 
@@ -1021,3 +1031,4 @@ Principe : faire tourner **les deux backends** sur la **même** source de donné
 |---|---|---|---|
 | 2026-12-06 | 0 | Analyse complète du legacy (backend, JSF, JS, CSS) et du client Android ; renommage en `legacy/` ; création de `backend/` et `web/` ; rédaction de ce plan | Valider D-002 à D-005, figer les versions, capturer les références de parité |
 | 2026-12-06 | 1 et 2 | Squelette Maven (8 modules), bootstrap Spring Boot 4.2 avec configuration validée, ArchUnit, Dockerfile et CI. Domaine, 19 ports entrants, ports sortants, 10 services et 54 tests au vert (`mvn verify`) | Phase 3 : adaptateurs security, firestore, pdf et IA, puis `UseCaseConfig` |
+| 2026-12-06 | 3 | Adaptateurs security (JJWT, BCrypt + SHA-256 legacy), firestore (5 repositories, IT sur émulateur), pdf (PDFBox) et IA (Claude, Ollama, prompts identiques, replis, métriques). Câblage complet `AdapterConfig` / `UseCaseConfig`. 106 tests au vert | Phase 4 : adaptateur REST (24 endpoints, DTO `formatted*`), filtre JWT, admin 403, cookie et en-tête CSRF |

@@ -1,0 +1,28 @@
+Evaluate this interview answer and return an accurate JSON assessment.
+Position: %s | Interview type: %s
+Question: %s
+Candidate answer: %s
+
+Scoring rubric for floats 0.0-10.0 (apply strictly):
+- 0.0-1.5: No answer, "I don't know", completely off-topic, or blank
+- 1.6-3.5: Only keywords repeated, no real understanding demonstrated
+- 3.6-5.5: Partial answer with basic understanding, lacks depth or examples
+- 5.6-7.5: Solid answer with relevant content and some structure
+- 7.6-9.0: Strong answer with concrete examples and clear structure
+- 9.1-10.0: Exceptional answer with metrics, nuanced insight, and originality
+
+CRITICAL: If the candidate says "I don't know" or gives an empty/irrelevant answer, relevanceScore MUST be below 2.0 and overallScore MUST be below 2.5.
+Do NOT use the placeholder values in the format below as your scores — assign based solely on actual answer quality.
+
+Respond ONLY with a JSON object in exactly this format (replace ALL placeholder values with your real assessment):
+{
+  "relevanceScore": <float 0.0-10.0>,
+  "clarityScore": <float 0.0-10.0>,
+  "sentimentScore": <float 0.0-10.0>,
+  "overallScore": <float 0.0-10.0>,
+  "strengths": "<specific strength observed in this answer>",
+  "improvements": "<specific improvement needed for this answer>",
+  "suggestedAnswer": "<a model answer for this specific question>",
+  "shortComment": "<one sentence of direct, honest feedback>"
+}
+All score fields must be floats between 0.0 and 10.0. All text fields must be non-empty strings.

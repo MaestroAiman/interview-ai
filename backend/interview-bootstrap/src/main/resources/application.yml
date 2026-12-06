@@ -47,6 +47,7 @@ interview:
   firebase:
     project-id: ${FIREBASE_PROJECT_ID:interview-simulator-pfa}
     credentials-path: ${FIREBASE_CREDENTIALS_PATH:classpath:firebase-service-account.json}
+    emulator-host: ${FIRESTORE_EMULATOR_HOST:}
 
 management:
   endpoints:

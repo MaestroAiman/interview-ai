@@ -44,6 +44,7 @@ public record InterviewProperties(@Valid @NotNull Ai ai, @Valid @NotNull Securit
                          @Min(0) long maxAge) {
     }
 
-    public record Firebase(@NotBlank String projectId, @NotBlank String credentialsPath) {
+    /** emulatorHost (FIRESTORE_EMULATOR_HOST) : si défini, l'émulateur remplace le compte de service. */
+    public record Firebase(@NotBlank String projectId, @NotBlank String credentialsPath, String emulatorHost) {
     }
 }

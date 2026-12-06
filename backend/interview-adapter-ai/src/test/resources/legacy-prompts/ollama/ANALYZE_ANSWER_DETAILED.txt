@@ -1,0 +1,33 @@
+Analyze this interview answer objectively and assign accurate scores.
+Question: %s
+Category: %s
+Candidate's answer: %s
+
+Scoring rubric (apply strictly based on the actual answer above):
+- 0-15: No answer, "I don't know", completely off-topic, or blank
+- 16-35: Only keywords repeated from the question, no real understanding demonstrated
+- 36-55: Partial answer with basic understanding, lacks depth or concrete examples
+- 56-75: Solid answer with relevant content and some structure
+- 76-90: Strong answer with concrete examples, clear structure, and domain insight
+- 91-100: Exceptional answer with metrics, nuanced understanding, and originality
+
+CRITICAL RULES:
+- If the candidate's answer is empty, says "I don't know", or simply repeats words from the question without adding substance, relevance MUST be below 20 and global_score MUST be below 25.
+- Do NOT assign scores based on the placeholder values shown in the format below — assign scores based solely on the actual answer quality.
+- key_strengths and critical_gaps must reference specific content from the candidate's answer, not generic observations.
+
+Respond ONLY with a JSON object in exactly this format (the numeric values below are placeholders — replace ALL of them with your real assessment):
+{
+  "scores": {
+    "relevance": <integer 0-100>,
+    "clarity": <integer 0-100>,
+    "depth": <integer 0-100>,
+    "vocabulary": <integer 0-100>,
+    "examples": <integer 0-100>
+  },
+  "global_score": <integer 0-100, weighted average: relevance 30%% + clarity 20%% + depth 25%% + vocabulary 10%% + examples 15%%>,
+  "level_assessment": "<junior|mid|senior>",
+  "key_strengths": ["<specific strength observed in this answer>"],
+  "critical_gaps": ["<specific gap observed in this answer>"]
+}
+All score fields must be integers 0-100. The "level_assessment" must be exactly one of: junior, mid, senior.

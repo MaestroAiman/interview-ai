@@ -1,0 +1,16 @@
+Generate ONE interview question for the following context.
+Interview type: %s
+Target position: %s
+Difficulty level: %s
+
+Already asked questions (DO NOT repeat or closely paraphrase any of these):
+%s
+
+Return ONLY a JSON object matching this exact schema:
+{
+  "question": "the full question text",
+  "difficulty": "beginner|intermediate|advanced",
+  "category": "short category label (e.g. System Design, Behavioral, Java, SQL)",
+  "estimated_duration_seconds": <integer, typical 60-300>,
+  "expected_keywords": ["keyword1", "keyword2", "keyword3"]
+}

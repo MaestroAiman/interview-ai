@@ -1,0 +1,11 @@
+Generate exactly %d interview questions for a %s-level %s candidate. Interview type: %s.
+Respond ONLY with a JSON object in exactly this format (replace the example questions with real new ones tailored to the position):
+{
+  "questions": [
+    "Walk me through your design process when starting a new project from scratch.",
+    "Describe a time you had to defend a design decision to a skeptical stakeholder.",
+    "How do you measure the success of a user experience you have shipped?"
+  ]
+}
+Each item must be a complete, non-empty interview question specific to the candidate's position.
+Questions must progress from easier to harder.
