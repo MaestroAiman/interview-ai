@@ -17,7 +17,7 @@ Android ────────────────────────
 | `web` | **8081** (`WEB_PORT`) | toutes interfaces | SPA React ; relaie `/interview-ai/api/` vers le backend (même origine, donc cookie sans CORS). |
 | `prometheus` | 9090 | `127.0.0.1` seulement | |
 | `grafana` | 3000 | `127.0.0.1` seulement | Tableau de bord « AI Provider Performance Comparison ». |
-| `ollama` | 11434 | `127.0.0.1` seulement | |
+| `ollama` | 11434 (`OLLAMA_HOST_PORT`) | `127.0.0.1` seulement | |
 
 > Ne lancez pas cette stack en même temps que celle de `legacy/` : les deux publient le port 8080.
 
