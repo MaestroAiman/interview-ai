@@ -83,6 +83,9 @@
 .table-responsive {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
+  /* Ajout (hors Bootstrap) : les libellés `.visually-hidden` des colonnes d'actions (accessibilité) sont en
+     position absolue ; sans ancêtre positionné ils échappent au défilement du tableau et élargissent la page. */
+  position: relative;
 }
 
 .btn-sm {

@@ -6,15 +6,15 @@ import { open, sessionIds, shot, signIn } from './helpers';
 test.describe('écrans publics', () => {
   test('login', async ({ page }, info) => {
     await open(page, info, '/login.xhtml', '/login');
-    await shot(page, 'login');
+    await shot(page, 'login', false);
   });
   test('register', async ({ page }, info) => {
     await open(page, info, '/register.xhtml', '/register');
-    await shot(page, 'register');
+    await shot(page, 'register', false);
   });
   test('error', async ({ page }, info) => {
     await open(page, info, '/error.xhtml', '/page-inexistante');
-    await shot(page, 'error');
+    await shot(page, 'error', false);
   });
 });
 

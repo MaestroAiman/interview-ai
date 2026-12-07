@@ -61,6 +61,21 @@
 
 .timer-circle-sm { width: 26px; height: 26px; flex-shrink: 0; }
 
+/* Écart assumé E11 (corrige A16, D-028) : le legacy ne stylait ni la piste ni l'arc, d'où un disque noir.
+   Piste grise, arc coloré (la couleur vient de SessionPage) qui part du haut. */
+.timer-track,
+.timer-progress { fill: none; stroke-width: 10; }
+.timer-track { stroke: var(--navy-border); }
+.timer-progress {
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: 50% 50%;
+  transition: stroke-dashoffset 1s linear, stroke 0.3s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .timer-progress { transition: none; }
+}
+
 .session-mf-quit { padding: 0.4rem 0.875rem; font-size: 0.8rem; flex-shrink: 0; }
 
 /* ── Body: flexible question column + collapsible eval sidebar ──

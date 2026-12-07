@@ -12,10 +12,13 @@ import { defineConfig, devices } from '@playwright/test';
 // l'image de différence dans test-results/.
 const LEGACY_URL = process.env.LEGACY_URL ?? 'http://127.0.0.1:8090/interview-ai';
 const WEB_URL = process.env.WEB_URL ?? 'http://127.0.0.1:8081';
+// PARITY_WIDTH (ex. 768 ou 390) compare la mise en page responsive : page entière, références dans baseline-<largeur>/.
+const WIDTH = Number(process.env.PARITY_WIDTH ?? 1440);
+const HEIGHT = WIDTH === 1440 ? 900 : 844;
 
 export default defineConfig({
   testDir: './e2e/parity',
-  snapshotPathTemplate: '{testDir}/baseline/{arg}{ext}',
+  snapshotPathTemplate: `{testDir}/baseline${WIDTH === 1440 ? '' : `-${WIDTH}`}/{arg}{ext}`,
   fullyParallel: true,
   workers: 3,
   retries: 0,
@@ -31,7 +34,7 @@ export default defineConfig({
   },
   use: {
     ...devices['Desktop Chrome'],
-    viewport: { width: 1440, height: 900 },
+    viewport: { width: WIDTH, height: HEIGHT },
     deviceScaleFactor: 1,
     reducedMotion: 'reduce',
     locale: 'en-US',
@@ -49,5 +52,7 @@ export default defineConfig({
     },
     { name: 'new', testMatch: 'screens.spec.ts', metadata: { baseURL: WEB_URL } },
     { name: 'new-flow', testMatch: 'flow.spec.ts', dependencies: ['new'], metadata: { baseURL: WEB_URL } },
+    // Parcours fonctionnel complet du nouveau web sur le vrai backend (aucune capture) : npm run parity:real.
+    { name: 'new-real', testMatch: 'real.spec.ts', metadata: { baseURL: WEB_URL } },
   ],
 });

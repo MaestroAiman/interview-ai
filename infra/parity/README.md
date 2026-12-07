@@ -54,6 +54,19 @@ npm run parity:capture   # réinitialise les données, capture le legacy dans e2
 npm run parity:compare   # réinitialise les données, compare le nouveau web aux références
 ```
 
+Largeurs étroites (le legacy n'a pas de menu mobile, mais sa mise en page se replie) : `PARITY_WIDTH=768` ou `390`,
+page entière, références dans `e2e/parity/baseline-768/` et `baseline-390/`. Capture et comparaison avec les mêmes
+projets, par exemple (PowerShell) :
+
+```powershell
+$env:PARITY_WIDTH = '768'
+npm run parity:capture    # références du legacy
+npm run parity:compare    # nouveau web
+```
+
+Parcours fonctionnel complet du nouveau web sur le vrai backend (sans MSW : connexion, setup, 5 questions avec
+feedback, résultats, historique, progression) : `npm run parity:real`.
+
 Tolérance : 1 % de pixels (`PARITY_MAX_DIFF=0.0001` pour le mode strict). Les dates, le minuteur, le texte de
 la question et les graphiques sont masqués ou normalisés. En cas d'écart, Playwright écrit l'image obtenue et
 la différence dans `web/test-results/` (rapport : `web/parity-report/`).

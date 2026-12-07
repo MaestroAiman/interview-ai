@@ -21,6 +21,7 @@
     "api:types": "openapi-typescript ../backend/docs/openapi.yaml --properties-required-by-default -o src/api/schema.d.ts",
     "parity:capture": "npm run parity:seed && playwright test -c playwright.parity.config.ts --project=legacy --project=legacy-flow --update-snapshots",
     "parity:compare": "npm run parity:seed && playwright test -c playwright.parity.config.ts --project=new --project=new-flow",
+    "parity:real": "npm run parity:seed && playwright test -c playwright.parity.config.ts --project=new-real",
     "parity:seed": "node ../infra/parity/seed.mjs"
   },
   "msw": {

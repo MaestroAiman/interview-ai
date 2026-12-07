@@ -25,6 +25,7 @@ Migration de l'application Jakarta EE (JSF, JAX-RS, CDI) vers **Spring Boot en a
 | E8 | Historique paginé (20 par page) | L'API pagine |
 | E9 | Dates lisibles | Lisibilité |
 | E10 | Résultats réservés au propriétaire de la session (administrateurs exceptés) | Corrige A2 |
+| E11 | Anneau du minuteur de session visible | Corrige A16 (disque noir) |
 
 ## Correctifs par rapport au legacy
 
@@ -38,7 +39,7 @@ Migration de l'application Jakarta EE (JSF, JAX-RS, CDI) vers **Spring Boot en a
 
 ## Comportements du legacy conservés à l'identique
 
-Pour ne pas changer le comportement d'Android : codes 403 (et non 401) sur les endpoints d'administration sans jeton, 500 sur la mise à jour d'un utilisateur inconnu (A10), feedbacks et réponses dans l'ordre de Firestore (A14), `POST /auth/register` qui accepte des champs vides, anneau du minuteur de session noir (A16, correction proposée en D-028).
+Pour ne pas changer le comportement d'Android : codes 403 (et non 401) sur les endpoints d'administration sans jeton, 500 sur la mise à jour d'un utilisateur inconnu (A10), feedbacks et réponses dans l'ordre de Firestore (A14), `POST /auth/register` qui accepte des champs vides, anneau du minuteur de session noir (A16, corrigé finalement : voir E11).
 
 ## Mise à jour depuis la version JEE
 

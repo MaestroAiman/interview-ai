@@ -94,7 +94,15 @@ export async function settle(page: Page) {
   await page.waitForTimeout(1500); // fin des animations Chart.js
 }
 
-export async function shot(page: Page, name: string) {
+/**
+ * `fullPage` : en largeur étroite on capture la page entière, sauf pour les pages publiques (login, register,
+ * erreur) : leur `body` est en `overflow: hidden`, la page ne défile pas, et la largeur du document (faisceaux
+ * décoratifs qui dépassent) n'est pas ce que voit l'utilisateur.
+ */
+export async function shot(page: Page, name: string, fullPage = !!process.env.PARITY_WIDTH) {
   await settle(page);
-  await expect(page).toHaveScreenshot(`${name}.png`, { mask: await maskables(page) });
+  await expect(page).toHaveScreenshot(`${name}.png`, {
+    mask: await maskables(page),
+    fullPage,
+  });
 }
