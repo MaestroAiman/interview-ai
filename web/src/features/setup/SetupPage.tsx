@@ -72,10 +72,8 @@ export function SetupPage() {
   return (
     <>
       <div className="page-header">
-        <div>
-          <h2 className="page-title">Setup Interview</h2>
-          <p className="page-subtitle">Configure your practice session</p>
-        </div>
+        <h2 className="page-title">Setup Interview</h2>
+        <p className="page-subtitle">Configure your practice session</p>
       </div>
 
       {mode === 'manual' && (

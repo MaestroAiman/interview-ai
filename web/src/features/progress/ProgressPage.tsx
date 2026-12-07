@@ -18,10 +18,8 @@ export function ProgressPage() {
   return (
     <>
       <div className="page-header">
-        <div>
-          <h2 className="page-title">Your Progress</h2>
-          <p className="page-subtitle">Track your improvement over time</p>
-        </div>
+        <h2 className="page-title">Your Progress</h2>
+        <p className="page-subtitle">Track your improvement over time</p>
       </div>
 
       {error && <QueryError error={error} />}
