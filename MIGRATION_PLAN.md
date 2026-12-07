@@ -963,11 +963,12 @@ Principe : faire tourner **les deux backends** sur la **même** source de donné
 
 > **Performance (émulateur Firestore, 10 requêtes simultanées, 300 requêtes par endpoint, conteneurs Docker sur une machine de développement)** : p95 hors IA de 33 à 62 ms (`/profile` 47, `/history` 44, `/dashboard` 53, `/progress` 33, `/sessions/{id}` 62, `/history/{id}/details` 39), contre 300 ms demandés. Exception : `POST /auth/login`, p50 431 ms et p95 527 ms, dû au coût BCrypt 12 imposé par la compatibilité des hash (P3), identique au legacy. Parallélisme : avec un faux Ollama à 1,0 s par appel, une réponse non finale (analyse, puis feedback et question suivante en parallèle) prend 2,07 s au lieu de 3 s ; la réponse finale (analyse, feedback, synthèse) 3,1 s.
 
-### Phase 9 : bascule
-- [ ] La stack par défaut devient `infra/docker-compose.yml`.
-- [ ] README racine : nouvelle architecture (schéma Mermaid), badges (Spring Boot, React, TypeScript), démarrage rapide, lien vers ce plan ; `legacy/` présenté comme archive.
-- [ ] Tag `v2.0.0`, notes de version (écarts E, correctifs A).
-- [ ] Décider du sort de `legacy/` (archive ou suppression ultérieure) : décision utilisateur, à consigner au §13.
+### Phase 9 : bascule (en cours)
+- [x] La stack par défaut devient `infra/docker-compose.yml` : le démarrage rapide du README racine pointe vers `infra/` (backend 8080, web 8081). `legacy/docker-compose.yml` n'est plus documenté que comme archive (`legacy/` n'est pas modifié, P7).
+- [x] README racine : schéma Mermaid hexagonal, badges (Spring Boot, React, TypeScript), démarrage rapide, structure du dépôt, lien vers ce plan ; `legacy/` présenté comme archive.
+- [x] Notes de version : `RELEASE_NOTES.md` (écarts E1 à E10, correctifs A, comportements conservés, limites connues).
+- [ ] Tag `v2.0.0` : non créé, à décider avec le reste (D-032) ; les limites connues des notes de version (recette Android, analyse des dépendances Java) sont ouvertes.
+- [ ] Décider du sort de `legacy/` (archive ou suppression ultérieure) : décision utilisateur, D-032.
 
 ### Matrice de parité fonctionnelle
 
@@ -1074,6 +1075,8 @@ Principe : faire tourner **les deux backends** sur la **même** source de donné
 | 2026-12-06 | D-030 | `docker-compose.emulator.yml` ajouté (hors §8.2) pour essayer la stack et vérifier Grafana sans compte de service ni base réelle | ✅ Fait |
 | 2026-12-06 | D-031 | Contraste (WCAG AA, rapport 4,5) : le texte atténué `#475569` (2,3 à 2,5), `#6c757d` (3,8 à 4,1), le texte blanc sur `#3b82f6` (3,7) et les liens `#0d6efd` (3,9) du design system échouent. Non corrigé pour respecter P4 ; correction proposée après les captures comparées : éclaircir les deux gris et assombrir le bleu des boutons. Le test `a11y.spec.ts` exclut cette règle ; `A11Y_CONTRAST=1` la réactive | ⏳ À prendre |
 
+| 2026-12-07 | D-032 | Fin de migration : (a) créer le tag `v2.0.0` avant ou après la recette Android §9.3 et l'analyse des dépendances Java ; (b) sort de `legacy/` : archive en lecture seule dans le dépôt (état actuel, recommandé tant qu'Android et la recette de parité s'y réfèrent) ou suppression ultérieure (l'historique Git le garde) | ⏳ À prendre |
+
 > Format : une ligne par décision. Statuts : 🟡 proposé, ✅ validé ou fait, ❌ rejeté, ⏳ à prendre.
 
 ---
@@ -1091,3 +1094,4 @@ Principe : faire tourner **les deux backends** sur la **même** source de donné
 | 2026-12-06 | 7 | `infra/` : `docker-compose.yml` (ollama, ollama-pull, backend 8080, web 8081, prometheus, grafana), `.env.example`, surcharge émulateur Firestore, Prometheus (jeton issu de `METRICS_TOKEN`), Grafana provisionné (dashboard legacy, 3 requêtes JVM adaptées à Micrometer), `HEALTHCHECK` du backend, `infra/README.md`. Stack construite et exécutée avec émulateur et faux Ollama : parcours d'API par nginx, cible Prometheus `up`, 19 requêtes Grafana avec données (par fournisseur, opération, erreurs) | Essai avec le vrai compte de service Firebase ; valider D-029 ; harnais de parité §9.2, recette Android §9.3 et captures comparées (phase 8) |
 | 2026-12-06 | 8 (partielle) | Accessibilité : `a11y.spec.ts` (axe-core, 18 états d'écran), zéro violation critique, contraste à décider (D-031). Revue de sécurité sur la stack réelle (IDOR, rôles, JWT forgés, cookie, CSRF, upload, fuites, journaux) sans anomalie bloquante. Performance : p95 hors IA ≤ 62 ms, parallélisme confirmé (2,07 s pour 3 appels d'1 s). `npm audit` à 0 et ajouté à la CI ; Playwright limité à 3 workers (le serveur Vite de développement saturait). Non fait : analyse des dépendances Java (Maven Central bloquait l'IP), captures comparées et harnais de parité (legacy à lancer), recette Android | Lancer le legacy sur l'émulateur avec un faux Ollama pour le harnais §9.2 et les captures ; décider D-031 ; analyse Trivy ou dependency-check en CI ; recette Android §9.3 |
 | 2026-12-06 | 8 (parité) | `infra/parity/` : legacy (Tomcat 10, faux compte de service) + nouveau backend + web + faux Ollama sur un même émulateur Firestore. 19 captures de référence du legacy (`web/e2e/parity/baseline/`), 13 tests de comparaison verts à 1 % ; bug de parité corrigé (en-tête des pages Progress et Setup). Harnais d'API `contract.mjs` : 83 cas, 0 écart. Vitest (46), lint, format et `tsc` au vert | Recette Android §9.3 ; analyse des dépendances Java en CI ; décider D-028, D-029, D-031 ; puis phase 9 |
+| 2026-12-07 | 9 (bascule) | README racine réécrit (architecture hexagonale, démarrage par `infra/`, structure), `RELEASE_NOTES.md` (E1 à E10, correctifs A, limites), README de `backend/` et `web/` mis à jour ; `legacy/` laissé intact et présenté comme archive. Tag non créé | Décider D-032 (tag `v2.0.0`, sort de `legacy/`), puis D-028, D-029, D-031 ; recette Android §9.3 ; analyse des dépendances Java en CI |

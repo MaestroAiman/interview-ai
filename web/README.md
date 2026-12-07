@@ -2,7 +2,7 @@
 
 Nouveau frontend d'InterviewAI. Il remplace les vues JSF de [`../legacy`](../legacy) et reprend le même design system. Feuille de route, design system et spécifications des pages : [`../MIGRATION_PLAN.md`](../MIGRATION_PLAN.md) (§7, phases 5 et 6).
 
-État : **phases 5 et 6 faites**. Toutes les pages du legacy sont portées (dashboard, setup, session adaptative, résultats, historique, progression, profil, administration). Reste à comparer les captures avec le legacy (phase 8).
+État : toutes les pages du legacy sont portées (dashboard, setup, session adaptative, résultats, historique, progression, profil, administration) et leurs captures sont comparées à celles du legacy (`npm run parity:compare`, harnais dans [`../infra/parity`](../infra/parity)).
 
 ## Démarrer
 
