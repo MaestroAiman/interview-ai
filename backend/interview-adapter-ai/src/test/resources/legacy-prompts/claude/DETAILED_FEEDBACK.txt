@@ -1,0 +1,14 @@
+Provide actionable feedback for the following interview answer.
+Question category: %s
+Question: %s
+Candidate answer: %s
+Scores — Relevance: %.0f/100, Clarity: %.0f/100, Depth: %.0f/100, Vocabulary: %.0f/100, Examples: %.0f/100
+
+Return ONLY this JSON:
+{
+  "positive_points": "2-3 sentences on what the candidate did well",
+  "improvement_points": "2-3 sentences on what was lacking or could be stronger",
+  "concrete_advice": "1-2 specific, actionable steps to improve this type of answer",
+  "example_answer": "a model answer in 3-4 sentences demonstrating best practice",
+  "next_difficulty": "easier|same|harder"
+}

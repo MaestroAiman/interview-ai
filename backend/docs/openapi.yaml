@@ -1,0 +1,986 @@
+openapi: 3.1.0
+info:
+  description: "Contrat REST du backend Spring Boot, identique à l'application JEE\
+    \ pour Android. JWT par en-tête Bearer (Android) ou cookie HttpOnly (web, avec\
+    \ X-Requested-With: XMLHttpRequest sur les écritures)."
+  title: Interview AI API
+  version: "2.0"
+servers:
+- description: Generated server url
+  url: http://localhost:8080/interview-ai
+security:
+- bearerAuth: []
+paths:
+  /api/admin/dashboard:
+    get:
+      operationId: dashboard_1
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AdminDashboardResponse"
+          description: OK
+      tags:
+      - admin-controller
+  /api/admin/sessions/{sessionId}:
+    delete:
+      operationId: deleteSession
+      parameters:
+      - in: path
+        name: sessionId
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+      tags:
+      - admin-controller
+  /api/admin/users:
+    get:
+      operationId: listUsers
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UserAdminResponse"
+          description: OK
+      tags:
+      - admin-controller
+    post:
+      operationId: createUser
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminUserCreateRequest"
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/UserAdminResponse"
+          description: OK
+      tags:
+      - admin-controller
+  /api/admin/users/{userId}:
+    delete:
+      operationId: deleteUser
+      parameters:
+      - in: path
+        name: userId
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+      tags:
+      - admin-controller
+    put:
+      operationId: updateUser
+      parameters:
+      - in: path
+        name: userId
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminUserUpdateRequest"
+      responses:
+        "200":
+          description: OK
+      tags:
+      - admin-controller
+  /api/admin/users/{userId}/demote:
+    post:
+      operationId: demote
+      parameters:
+      - in: path
+        name: userId
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+      tags:
+      - admin-controller
+  /api/admin/users/{userId}/promote:
+    post:
+      operationId: promote
+      parameters:
+      - in: path
+        name: userId
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+      tags:
+      - admin-controller
+  /api/auth/login:
+    post:
+      operationId: login
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+          description: OK
+      tags:
+      - auth-controller
+  /api/auth/logout:
+    post:
+      operationId: logout
+      responses:
+        "200":
+          description: OK
+      tags:
+      - auth-controller
+  /api/auth/register:
+    post:
+      operationId: register
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+          description: OK
+      tags:
+      - auth-controller
+  /api/benchmark/ai:
+    get:
+      operationId: ai_1
+      parameters:
+      - in: query
+        name: operation
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/BenchmarkResultResponse"
+          description: OK
+      tags:
+      - benchmark-controller
+  /api/cv/analyze:
+    post:
+      operationId: analyze
+      parameters:
+      - in: header
+        name: X-AI-Provider
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CvAnalysisResponse"
+          description: OK
+      tags:
+      - cv-controller
+  /api/dashboard:
+    get:
+      operationId: dashboard
+      parameters:
+      - in: query
+        name: tz
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/UserDashboardResponse"
+          description: OK
+      tags:
+      - web-dashboard-controller
+  /api/health/ai:
+    get:
+      operationId: ai
+      parameters:
+      - in: header
+        name: X-AI-Provider
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/HealthStatusResponse"
+          description: OK
+      tags:
+      - health-controller
+  /api/history:
+    get:
+      operationId: page
+      parameters:
+      - in: query
+        name: page
+        required: false
+        schema:
+          type: string
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/HistoryPageResponse"
+          description: OK
+      tags:
+      - history-controller
+  /api/history/{id}/details:
+    get:
+      operationId: details
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/HistoryDetailsResponse"
+          description: OK
+      tags:
+      - history-controller
+  /api/metrics:
+    get:
+      operationId: scrape
+      parameters:
+      - in: header
+        name: Authorization
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: string
+          description: OK
+      tags:
+      - metrics-controller
+  /api/profile:
+    get:
+      operationId: get
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ProfileResponse"
+          description: OK
+      tags:
+      - profile-controller
+    put:
+      operationId: update
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProfileRequest"
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+          description: OK
+      tags:
+      - profile-controller
+  /api/progress:
+    get:
+      operationId: progress
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ProgressResponse"
+          description: OK
+      tags:
+      - web-dashboard-controller
+  /api/session/answer:
+    post:
+      operationId: answer_1
+      parameters:
+      - in: header
+        name: X-AI-Provider
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClassicAnswerRequest"
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ClassicAnswerResponse"
+          description: OK
+      tags:
+      - classic-session-controller
+  /api/sessions/start:
+    post:
+      operationId: start
+      parameters:
+      - in: header
+        name: X-AI-Provider
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StartSessionRequest"
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/StartSessionResponse"
+          description: OK
+      tags:
+      - adaptive-session-controller
+  /api/sessions/{id}:
+    get:
+      operationId: get_1
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/SessionStateResponse"
+          description: OK
+      tags:
+      - adaptive-session-controller
+  /api/sessions/{id}/answer:
+    post:
+      operationId: answer
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      - in: header
+        name: X-AI-Provider
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubmitAnswerRequest"
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AnswerFeedbackResponse"
+          description: OK
+      tags:
+      - adaptive-session-controller
+  /api/sessions/{id}/end:
+    post:
+      operationId: end
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      - in: header
+        name: X-AI-Provider
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/SessionSummaryJson"
+          description: OK
+      tags:
+      - adaptive-session-controller
+components:
+  schemas:
+    AdminDashboardResponse:
+      type: object
+      properties:
+        completedCount:
+          type: integer
+          format: int64
+        inProgressCount:
+          type: integer
+          format: int64
+        platformAvgScore:
+          type: number
+          format: float
+        sessions:
+          type: array
+          items:
+            $ref: "#/components/schemas/SessionRow"
+        totalUsers:
+          type: integer
+          format: int32
+    AdminUserCreateRequest:
+      type: object
+      properties:
+        email:
+          type: string
+        name:
+          type: string
+        password:
+          type: string
+        role:
+          type: string
+        targetPosition:
+          type: string
+    AdminUserUpdateRequest:
+      type: object
+      properties:
+        email:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+        targetPosition:
+          type: string
+    AnswerFeedbackResponse:
+      type: object
+      properties:
+        feedback:
+          $ref: "#/components/schemas/FeedbackJson"
+        nextQuestion:
+          $ref: "#/components/schemas/QuestionJson"
+        sessionSummary:
+          $ref: "#/components/schemas/SessionSummaryJson"
+    AnswerJson:
+      type: object
+      properties:
+        id:
+          type: string
+        questionId:
+          type: string
+        sessionId:
+          type: string
+        submittedAt:
+          type: string
+        text:
+          type: string
+    AuthResponse:
+      type: object
+      properties:
+        name:
+          type: string
+        role:
+          type: string
+        token:
+          type: string
+        userId:
+          type: string
+    BenchmarkResultResponse:
+      type: object
+      properties:
+        claude:
+          $ref: "#/components/schemas/ProviderResult"
+        ollama:
+          $ref: "#/components/schemas/ProviderResult"
+        operation:
+          type: string
+        prompt:
+          type: string
+    ClassicAnswerRequest:
+      type: object
+      properties:
+        answerText:
+          type: string
+        questionId:
+          type: string
+        sessionId:
+          type: string
+    ClassicAnswerResponse:
+      type: object
+      properties:
+        feedback:
+          $ref: "#/components/schemas/FeedbackJson"
+        nextQuestion:
+          $ref: "#/components/schemas/QuestionJson"
+    CvAnalysisResponse:
+      type: object
+      properties:
+        difficulty:
+          type: string
+        position:
+          type: string
+        reasoning:
+          type: string
+        type:
+          type: string
+    FeedbackJson:
+      type: object
+      properties:
+        answerText:
+          type: string
+        clarityScore:
+          type: number
+          format: float
+        concreteAdvice:
+          type: string
+        criticalGaps:
+          type: array
+          items:
+            type: string
+        depthScore:
+          type: number
+          format: float
+        exampleAnswer:
+          type: string
+        examplesScore:
+          type: number
+          format: float
+        formattedClarityScore:
+          type: string
+        formattedOverallScore:
+          type: string
+        formattedRelevanceScore:
+          type: string
+        formattedSentimentScore:
+          type: string
+        globalScore:
+          type: number
+          format: float
+        id:
+          type: string
+        improvementPoints:
+          type: string
+        improvements:
+          type: string
+        keyStrengths:
+          type: array
+          items:
+            type: string
+        levelAssessment:
+          type: string
+        nextDifficulty:
+          type: string
+        overallScore:
+          type: number
+          format: float
+        positivePoints:
+          type: string
+        questionId:
+          type: string
+        relevanceScore:
+          type: number
+          format: float
+        sentimentScore:
+          type: number
+          format: float
+        sessionId:
+          type: string
+        shortComment:
+          type: string
+        strengths:
+          type: string
+        suggestedAnswer:
+          type: string
+        vocabularyScore:
+          type: number
+          format: float
+    HealthStatusResponse:
+      type: object
+      properties:
+        latencyMs:
+          type: integer
+          format: int64
+        message:
+          type: string
+        model:
+          type: string
+        provider:
+          type: string
+        status:
+          type: string
+        url:
+          type: string
+    HistoryDetailsResponse:
+      type: object
+      properties:
+        answers:
+          type: array
+          items:
+            $ref: "#/components/schemas/AnswerJson"
+        feedbacks:
+          type: array
+          items:
+            $ref: "#/components/schemas/FeedbackJson"
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuestionJson"
+        session:
+          $ref: "#/components/schemas/InterviewSessionJson"
+    HistoryPageResponse:
+      type: object
+      properties:
+        page:
+          type: integer
+          format: int32
+        sessions:
+          type: array
+          items:
+            $ref: "#/components/schemas/InterviewSessionJson"
+        size:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+    InterviewSessionJson:
+      type: object
+      properties:
+        clarityAvg:
+          type: number
+          format: float
+        difficulty:
+          type: string
+        endedAt:
+          type: string
+        formattedClarityAvg:
+          type: string
+        formattedOverallScore:
+          type: string
+        formattedRelevanceAvg:
+          type: string
+        formattedSentimentAvg:
+          type: string
+        globalAssessment:
+          type: string
+        id:
+          type: string
+        overallScore:
+          type: number
+          format: float
+        position:
+          type: string
+        priorityImprovements:
+          type: array
+          items:
+            type: string
+        questionCount:
+          type: integer
+          format: int32
+        readinessLevel:
+          type: string
+        recommendedResources:
+          type: array
+          items:
+            type: string
+        relevanceAvg:
+          type: number
+          format: float
+        sentimentAvg:
+          type: number
+          format: float
+        startedAt:
+          type: string
+        status:
+          type: string
+        topStrengths:
+          type: array
+          items:
+            type: string
+        type:
+          type: string
+        userId:
+          type: string
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+    ProfileResponse:
+      type: object
+      properties:
+        email:
+          type: string
+        id:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+        targetPosition:
+          type: string
+    ProgressResponse:
+      type: object
+      properties:
+        labels:
+          type: array
+          items:
+            type: string
+        scores:
+          type: array
+          items:
+            type: number
+            format: float
+    ProviderResult:
+      type: object
+      properties:
+        error:
+          type: string
+        latencyMs:
+          type: integer
+          format: int64
+        provider:
+          type: string
+        response:
+          type: string
+        status:
+          type: string
+    QuestionJson:
+      type: object
+      properties:
+        aiDifficulty:
+          type: string
+        category:
+          type: string
+        content:
+          type: string
+        estimatedDurationSeconds:
+          type: integer
+          format: int32
+        expectedKeywords:
+          type: array
+          items:
+            type: string
+        id:
+          type: string
+        order:
+          type: integer
+          format: int32
+        sessionId:
+          type: string
+    RegisterRequest:
+      type: object
+      properties:
+        email:
+          type: string
+        name:
+          type: string
+        password:
+          type: string
+    SessionRow:
+      type: object
+      properties:
+        difficulty:
+          type: string
+        id:
+          type: string
+        overallScore:
+          type: number
+          format: float
+        position:
+          type: string
+        startedAt:
+          type: string
+        status:
+          type: string
+        type:
+          type: string
+        userId:
+          type: string
+    SessionStateResponse:
+      type: object
+      properties:
+        answeredCount:
+          type: integer
+          format: int32
+        answers:
+          type: array
+          items:
+            $ref: "#/components/schemas/AnswerJson"
+        feedbacks:
+          type: array
+          items:
+            $ref: "#/components/schemas/FeedbackJson"
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuestionJson"
+        session:
+          $ref: "#/components/schemas/InterviewSessionJson"
+        totalQuestions:
+          type: integer
+          format: int32
+    SessionSummaryJson:
+      type: object
+      properties:
+        globalAssessment:
+          type: string
+        overallScore:
+          type: number
+          format: float
+        priorityImprovements:
+          type: array
+          items:
+            type: string
+        readinessLevel:
+          type: string
+        recommendedResources:
+          type: array
+          items:
+            type: string
+        topStrengths:
+          type: array
+          items:
+            type: string
+    StartSessionRequest:
+      type: object
+      properties:
+        difficulty:
+          type: string
+        position:
+          type: string
+        questionCount:
+          type: integer
+          format: int32
+        type:
+          type: string
+    StartSessionResponse:
+      type: object
+      properties:
+        firstQuestion:
+          $ref: "#/components/schemas/QuestionJson"
+        sessionId:
+          type: string
+    SubmitAnswerRequest:
+      type: object
+      properties:
+        answerText:
+          type: string
+        questionId:
+          type: string
+    UpdateProfileRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        targetPosition:
+          type: string
+    UserAdminResponse:
+      type: object
+      properties:
+        createdAt:
+          type: string
+        email:
+          type: string
+        id:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+        targetPosition:
+          type: string
+    UserDashboardResponse:
+      type: object
+      properties:
+        averageScore:
+          type: number
+          format: float
+        averageScoreFormatted:
+          type: string
+        bestType:
+          type: string
+        chart:
+          $ref: "#/components/schemas/ProgressResponse"
+        recentSessions:
+          type: array
+          items:
+            $ref: "#/components/schemas/InterviewSessionJson"
+        streakDays:
+          type: integer
+          format: int32
+        totalSessions:
+          type: integer
+          format: int32
+  securitySchemes:
+    bearerAuth:
+      bearerFormat: JWT
+      scheme: bearer
+      type: http

@@ -1,0 +1,14 @@
+dist
+coverage
+node_modules
+playwright-report
+test-results
+public/mockServiceWorker.js
+src/api/schema.d.ts
+# Feuilles copiées du legacy ou extraites de Bootstrap : gardées telles quelles pour les comparer à la source.
+src/styles/tokens.css
+src/styles/main.css
+src/styles/auth.css
+src/styles/session.css
+src/styles/reboot.css
+src/styles/utilities.css

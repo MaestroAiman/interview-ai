@@ -1,0 +1,65 @@
+# Correspondance avec les variables d'environnement du legacy : voir MIGRATION_PLAN.md §6.8.
+server:
+  port: 8080
+  servlet:
+    context-path: /interview-ai
+  tomcat:
+    connection-timeout: 5m
+
+spring:
+  application:
+    name: interview-ai
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+  mvc:
+    async:
+      request-timeout: -1
+
+interview:
+  ai:
+    default-provider: ${AI_PROVIDER:ollama}
+    executor-pool-size: 8
+    claude:
+      api-key: ${ANTHROPIC_API_KEY:}
+      model: ${CLAUDE_MODEL:claude-sonnet-4-6}
+      max-tokens: 1500
+      timeout: 30s
+      url: https://api.anthropic.com/v1/messages
+      version: "2023-06-01"
+    ollama:
+      url: ${OLLAMA_API_URL:http://localhost:11434}
+      model: ${OLLAMA_MODEL:mistral:7b}
+      connect-timeout-ms: ${OLLAMA_CONNECT_TIMEOUT_MS:5000}
+      read-timeout-ms: ${OLLAMA_READ_TIMEOUT_MS:180000}
+  security:
+    jwt:
+      secret: ${JWT_SECRET:}
+      expiration: 24h
+    metrics-token: ${METRICS_TOKEN:}
+    cookie:
+      name: interview_jwt
+      path: /interview-ai
+      same-site: Strict
+      secure: ${COOKIE_SECURE:false}
+      max-age: 86400
+  firebase:
+    project-id: ${FIREBASE_PROJECT_ID:interview-simulator-pfa}
+    credentials-path: ${FIREBASE_CREDENTIALS_PATH:classpath:firebase-service-account.json}
+    emulator-host: ${FIRESTORE_EMULATOR_HOST:}
+
+management:
+  endpoints:
+    web:
+      base-path: /actuator
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+# OpenAPI (ADR-15) : désactivé en production ; OpenApiContractTest l'active pour figer docs/openapi.yaml.
+springdoc:
+  api-docs:
+    enabled: false

@@ -1,0 +1,164 @@
+# =========================================================
+#  InterviewAI : stack Docker Compose (MIGRATION_PLAN.md §8.2)
+#
+#    ollama        serveur LLM local                       11434 (hôte, loopback)
+#    ollama-pull   télécharge le modèle, puis s'arrête     -
+#    backend       Spring Boot (contexte /interview-ai)    8080  <- Android pointe ici, inchangé
+#    web           nginx : SPA React + relais de l'API     8081  (WEB_PORT)
+#    prometheus    collecte des métriques                  9090  (hôte, loopback)
+#    grafana       tableau de bord                         3000  (hôte, loopback)
+#
+#  Démarrage : voir infra/README.md. Ne pas lancer en même temps la stack de legacy/
+#  (conflit sur le port 8080).
+# =========================================================
+
+name: interview-ai
+
+services:
+
+  # ---------- Serveur LLM local ----------
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "127.0.0.1:${OLLAMA_HOST_PORT:-11434}:11434"
+    volumes:
+      - ollama_models:/root/.ollama
+    networks:
+      - ai-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+  # ---------- Téléchargement du modèle (une seule fois) ----------
+  # Service éphémère : se connecte au conteneur « ollama », télécharge le modèle, puis s'arrête.
+  ollama-pull:
+    image: ollama/ollama:latest
+    depends_on:
+      ollama:
+        condition: service_healthy
+    networks:
+      - ai-net
+    environment:
+      OLLAMA_HOST: "http://ollama:11434"
+      OLLAMA_MODEL: "${OLLAMA_MODEL:-mistral:7b}"
+    entrypoint: /bin/sh
+    command:
+      - -c
+      - |
+        echo ">>> Téléchargement du modèle $${OLLAMA_MODEL} (patience au premier lancement)" && \
+        ollama pull "$${OLLAMA_MODEL}" && \
+        echo ">>> Modèle prêt. Le service ollama-pull s'arrête (c'est normal)."
+    restart: "no"
+
+  # ---------- Backend Spring Boot ----------
+  # Même port et même contexte que le legacy : l'application Android ne change pas.
+  backend:
+    build:
+      context: ../backend
+    ports:
+      - "8080:8080"
+    environment:
+      # Fournisseur d'IA par défaut (l'en-tête X-AI-Provider d'Android a priorité).
+      AI_PROVIDER: "${AI_PROVIDER:-ollama}"
+      OLLAMA_API_URL: "http://ollama:11434"
+      OLLAMA_MODEL: "${OLLAMA_MODEL:-mistral:7b}"
+      OLLAMA_CONNECT_TIMEOUT_MS: "${OLLAMA_CONNECT_TIMEOUT_MS:-10000}"
+      OLLAMA_READ_TIMEOUT_MS: "${OLLAMA_READ_TIMEOUT_MS:-300000}"
+      ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"
+      CLAUDE_MODEL: "${CLAUDE_MODEL:-claude-sonnet-4-6}"
+      # Secrets obligatoires : le backend refuse de démarrer sans eux.
+      JWT_SECRET: "${JWT_SECRET:?Définir JWT_SECRET dans infra/.env}"
+      METRICS_TOKEN: "${METRICS_TOKEN:?Définir METRICS_TOKEN dans infra/.env}"
+      FIREBASE_PROJECT_ID: "${FIREBASE_PROJECT_ID:-interview-simulator-pfa}"
+      FIREBASE_CREDENTIALS_PATH: "file:/run/secrets/firebase-service-account.json"
+      # À mettre à true derrière HTTPS (le cookie interview_jwt n'est alors envoyé qu'en HTTPS).
+      COOKIE_SECURE: "${COOKIE_SECURE:-false}"
+    secrets:
+      - firebase-service-account.json
+    depends_on:
+      ollama-pull:
+        condition: service_completed_successfully
+    networks:
+      - ai-net
+    restart: unless-stopped
+    # La sonde de santé (GET /interview-ai/actuator/health) est déclarée dans backend/Dockerfile.
+
+  # ---------- Web : SPA React servie par nginx ----------
+  # Relaie /interview-ai/api/ vers backend:8080 (même origine : le cookie fonctionne, pas de CORS).
+  web:
+    build:
+      context: ../web
+    ports:
+      - "${WEB_PORT:-8081}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - ai-net
+    restart: unless-stopped
+
+  # ---------- Prometheus : collecte des métriques ----------
+  # Le jeton de /api/metrics vient de METRICS_TOKEN (infra/.env) : il est écrit dans un fichier au
+  # démarrage du conteneur, il n'y a donc plus de fichier metrics_token.txt à tenir à jour à la main.
+  prometheus:
+    image: prom/prometheus:v2.51.0
+    ports:
+      - "127.0.0.1:9090:9090"
+    environment:
+      METRICS_TOKEN: "${METRICS_TOKEN:?Définir METRICS_TOKEN dans infra/.env}"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        printf '%s' "$${METRICS_TOKEN}" > /tmp/metrics_token
+        exec /bin/prometheus \
+          --config.file=/etc/prometheus/prometheus.yml \
+          --storage.tsdb.path=/prometheus \
+          --storage.tsdb.retention.time=15d \
+          --web.enable-lifecycle
+    networks:
+      - ai-net
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  # ---------- Grafana : visualisation ----------
+  grafana:
+    image: grafana/grafana:10.4.2
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: "${GRAFANA_ADMIN_USER:-admin}"
+      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:?Définir GRAFANA_ADMIN_PASSWORD dans infra/.env}"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./monitoring/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./monitoring/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    networks:
+      - ai-net
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+# Compte de service Firebase : fichier local, monté en lecture seule dans /run/secrets/.
+# FIREBASE_SERVICE_ACCOUNT_FILE permet de le ranger ailleurs ; le dossier infra/secrets/ est ignoré par Git.
+secrets:
+  firebase-service-account.json:
+    file: "${FIREBASE_SERVICE_ACCOUNT_FILE:-./secrets/firebase-service-account.json}"
+
+volumes:
+  # Même nom que dans legacy/ : les modèles déjà téléchargés (plusieurs Go) sont réutilisés.
+  ollama_models:
+    name: interview-ai-ollama-models
+  prometheus_data:
+  grafana_data:
+
+networks:
+  ai-net:

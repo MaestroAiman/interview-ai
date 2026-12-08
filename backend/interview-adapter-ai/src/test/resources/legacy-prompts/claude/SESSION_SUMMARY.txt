@@ -1,0 +1,13 @@
+Generate a comprehensive interview session summary based on the following Q&A pairs:
+
+%s
+
+Return ONLY this JSON:
+{
+  "overall_score": <0-100, float>,
+  "global_assessment": "2-3 sentences describing the candidate's overall performance",
+  "top_strengths": ["strength1", "strength2", "strength3"],
+  "priority_improvements": ["improvement1", "improvement2", "improvement3"],
+  "recommended_resources": ["resource1", "resource2"],
+  "readiness_level": "not_ready|almost_ready|ready"
+}

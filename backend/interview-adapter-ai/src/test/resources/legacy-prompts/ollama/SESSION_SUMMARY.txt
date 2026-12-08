@@ -1,0 +1,22 @@
+Generate an honest and accurate interview session summary based on the actual Q&A and scores below.
+Questions, answers, and scores:
+%s
+
+IMPORTANT scoring rules:
+- The overall_score must reflect the actual average of the scores shown above. Do NOT invent a score.
+- If most scores are below 40, readiness_level must be "not_ready".
+- If most scores are above 75, readiness_level must be "ready".
+- Otherwise, readiness_level must be "almost_ready".
+- top_strengths and priority_improvements must reference specific patterns observed across the actual answers above.
+- recommended_resources must be real, specific books, websites, or courses relevant to the weaknesses identified.
+
+Respond ONLY with a JSON object in exactly this format (replace ALL placeholder values with your real assessment):
+{
+  "overall_score": <float 0.0-100.0, weighted average of the scores shown above>,
+  "global_assessment": "<honest 2-3 sentence assessment summarizing the candidate's actual performance across all answers>",
+  "top_strengths": ["<specific strength observed across answers>", "<another strength>"],
+  "priority_improvements": ["<specific area needing improvement based on answers>", "<another area>"],
+  "recommended_resources": ["<specific book, course, or website relevant to the gaps>", "<another resource>"],
+  "readiness_level": "<not_ready|almost_ready|ready based on the rules above>"
+}
+The "overall_score" must be a float 0.0-100.0. The "readiness_level" must be exactly one of: not_ready, almost_ready, ready.

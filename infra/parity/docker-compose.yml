@@ -1,0 +1,103 @@
+# =========================================================
+#  Harnais de parité legacy / nouveau (MIGRATION_PLAN.md §9.2)
+#
+#  Les deux backends tournent sur la MÊME base (émulateur Firestore), le MÊME faux Ollama et le MÊME
+#  JWT_SECRET, pour rejouer un scénario et comparer les réponses, ou capturer les écrans.
+#
+#    legacy    Tomcat 10 + application JEE    http://localhost:8090/interview-ai/   (écran JSF)
+#    backend   Spring Boot                    http://localhost:8080/interview-ai/api
+#    web       nginx : SPA React              http://localhost:8081/
+#
+#  Aucun secret réel : JWT_SECRET et METRICS_TOKEN sont des valeurs de test, le compte de service
+#  Firebase est un FAUX (make-fake-service-account.sh). Voir infra/parity/README.md.
+# =========================================================
+
+name: interview-ai-parity
+
+services:
+
+  firestore-emulator:
+    image: gcr.io/google.com/cloudsdktool/google-cloud-cli:emulators
+    command: ["gcloud", "emulators", "firestore", "start", "--host-port=0.0.0.0:8086"]
+    ports:
+      - "127.0.0.1:8086:8086"   # seed.mjs y promeut le compte administrateur
+    networks: [parity]
+
+  fake-ollama:
+    image: node:22-alpine
+    command: ["node", "/app/server.js"]
+    environment:
+      DELAY_MS: "${FAKE_OLLAMA_DELAY_MS:-100}"
+    volumes:
+      - ./fake-ollama:/app:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:11434/health"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+    networks: [parity]
+
+  # ---------- Application JEE d'origine : legacy/ n'est pas modifié ----------
+  # On monte l'application déjà compilée (legacy/target/interview-ai, produite par `mvn package`
+  # ou par l'étage de build de legacy/Dockerfile) : aucune image à construire.
+  legacy:
+    image: tomcat:10.1-jdk17-temurin
+    ports:
+      - "8090:8080"
+    environment:
+      AI_PROVIDER: "ollama"
+      OLLAMA_API_URL: "http://fake-ollama:11434"
+      OLLAMA_MODEL: "fake"
+      OLLAMA_CONNECT_TIMEOUT_MS: "5000"
+      OLLAMA_READ_TIMEOUT_MS: "30000"
+      ANTHROPIC_API_KEY: ""
+      JWT_SECRET: "${JWT_SECRET:-dGVzdC1zZWNyZXQtdGVzdC1zZWNyZXQtdGVzdC1zZWNyZXQtdGVzdC1zZWNyZXQtdGVzdC1zZWNyZXQ=}"
+      METRICS_TOKEN: "${METRICS_TOKEN:-parity-metrics-token}"
+      FIREBASE_PROJECT_ID: "interview-simulator-pfa"
+      FIRESTORE_EMULATOR_HOST: "firestore-emulator:8086"
+    volumes:
+      - ../../legacy/target/interview-ai:/usr/local/tomcat/webapps/interview-ai:ro
+      # Le FAUX compte de service recouvre celui du build (le vrai, s'il y en a un, n'est jamais lu).
+      - ./secrets/firebase-service-account.json:/usr/local/tomcat/webapps/interview-ai/WEB-INF/classes/firebase-service-account.json:ro
+    depends_on:
+      fake-ollama:
+        condition: service_healthy
+      firestore-emulator:
+        condition: service_started
+    networks: [parity]
+
+  # ---------- Nouvelle application ----------
+  backend:
+    build:
+      context: ../../backend
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+    environment:
+      AI_PROVIDER: "ollama"
+      OLLAMA_API_URL: "http://fake-ollama:11434"
+      OLLAMA_MODEL: "fake"
+      OLLAMA_CONNECT_TIMEOUT_MS: "5000"
+      OLLAMA_READ_TIMEOUT_MS: "30000"
+      JWT_SECRET: "${JWT_SECRET:-dGVzdC1zZWNyZXQtdGVzdC1zZWNyZXQtdGVzdC1zZWNyZXQtdGVzdC1zZWNyZXQtdGVzdC1zZWNyZXQ=}"
+      METRICS_TOKEN: "${METRICS_TOKEN:-parity-metrics-token}"
+      FIREBASE_PROJECT_ID: "interview-simulator-pfa"
+      FIRESTORE_EMULATOR_HOST: "firestore-emulator:8086"
+    depends_on:
+      fake-ollama:
+        condition: service_healthy
+      firestore-emulator:
+        condition: service_started
+    networks: [parity]
+
+  web:
+    build:
+      context: ../../web
+    ports:
+      - "8081:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks: [parity]
+
+networks:
+  parity:

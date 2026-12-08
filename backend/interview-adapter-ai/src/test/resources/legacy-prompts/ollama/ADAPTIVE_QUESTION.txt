@@ -1,0 +1,19 @@
+Generate ONE interview question for this context:
+- Interview type: %s
+- Target position: %s
+- Difficulty level: %s
+- Already asked (DO NOT repeat or paraphrase any of these, and avoid their categories): %s
+
+IMPORTANT: Generate a question on a COMPLETELY DIFFERENT topic from those already asked.
+The question must be specifically relevant to the position and interview type provided.
+Do NOT use generic filler questions.
+
+Respond ONLY with a JSON object in exactly this format (the values below are placeholders — replace ALL of them with your actual output):
+{
+  "question": "<Your generated question text goes here>",
+  "difficulty": "<beginner|intermediate|advanced>",
+  "category": "<topic category>",
+  "estimated_duration_seconds": <90|120|180|240>,
+  "expected_keywords": ["<keyword1>", "<keyword2>", "<keyword3>"]
+}
+The "difficulty" field must be exactly one of: beginner, intermediate, advanced.

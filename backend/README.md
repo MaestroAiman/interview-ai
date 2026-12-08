@@ -1,42 +1,28 @@
-# InterviewAI — Jakarta EE 10 Web Application
+# backend — Spring Boot (architecture hexagonale)
 
-AI-powered interview simulator built with pure Jakarta EE 10 (JSF 4, CDI, JAX-RS).
+Backend d'InterviewAI 2.0. Il remplace l'application Jakarta EE conservée, en archive, dans [`../legacy`](../legacy).
 
-## Setup in IntelliJ IDEA
+Feuille de route, contrat d'API Android à préserver et architecture cible : [`../MIGRATION_PLAN.md`](../MIGRATION_PLAN.md) (§4, §6, phases 1 à 4).
 
-### Step 1 — Import project
-File → Open → select the project root folder (where pom.xml is).
-IntelliJ auto-detects it as a Maven project.
+## Modules
 
-### Step 2 — Set Project SDK
-File → Project Structure → Project → SDK → Java 21
+| Module | Rôle |
+|---|---|
+| `interview-domain` | Modèle, politiques métier et exceptions, en Java pur |
+| `interview-application` | Cas d'usage (ports entrants), ports sortants et services, en Java pur |
+| `interview-adapter-*` | Adaptateurs : `security`, `firestore`, `pdf`, `ai` (faits, phase 3) et `rest` (fait, phase 4 ; contrat figé dans `docs/openapi.yaml`) |
+| `interview-bootstrap` | Application Spring Boot : configuration, câblage, tests ArchUnit |
 
-### Step 3 — Add Tomcat 10 server
-Run → Edit Configurations → + → Tomcat Server → Local
-- Name: `Tomcat 10 - InterviewAI`
-- Application server: click Configure → add your Tomcat 10 installation folder
-  (download from https://tomcat.apache.org/download-10.cgi if not installed)
-- Deployment tab → + → Artifact → `interview-ai:war exploded`
-- Application context: `/interview-ai`
-- HTTP port: `8080`
-- On 'Update' action: Redeploy
-- On frame deactivation: Update classes and resources
+## Commandes
 
-### Step 4 — Add firebase-service-account.json
-Place the file at: `src/main/resources/firebase-service-account.json`
-(Download from Firebase Console → Project Settings → Service Accounts)
+Prérequis : Java 21 et Maven 3.9.
 
-### Step 5 — Set environment variable
-In the Tomcat run configuration → Startup/Connection tab → Environment variables:
-```
-ANTHROPIC_API_KEY=your_actual_claude_api_key_here
+```powershell
+mvn -B verify
 ```
 
-### Step 6 — Run
-Click the green Run button → Tomcat starts → open http://localhost:8080/interview-ai
+```powershell
+docker build -t interview-ai-backend backend/
+```
 
-## Alternative: Run with Maven Cargo
-```
-mvn clean package cargo:run
-```
-Then visit: http://localhost:8080/interview-ai/login.xhtml
+Au démarrage, `JWT_SECRET` (Base64, le même que le legacy) et `METRICS_TOKEN` sont obligatoires. Les autres variables reprennent celles du legacy (`AI_PROVIDER`, `ANTHROPIC_API_KEY`, `OLLAMA_API_URL`…) : voir `interview-bootstrap/src/main/resources/application.yml`.
